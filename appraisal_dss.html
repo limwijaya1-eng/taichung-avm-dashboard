@@ -181,9 +181,9 @@
                 </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-            <label>Main building area (m²)<input id="main_area" type="number" step="0.01" class="w-full border rounded p-2"></label>
-            <label>LCM parking type<select id="parking_type" class="w-full border rounded p-2"><option value="">Select</option><option>NOT_APPLICABLE</option><option>坡道平面</option><option>坡道機械</option><option>升降機械</option><option>一樓平面</option><option>升降平面</option><option>其他</option><option>塔式車位</option><option>UNKNOWN</option></select></label>
-            <label>LCM zoning category<input id="lcm_zone" class="w-full border rounded p-2" placeholder="URBAN::住宅區"></label></div>
+            <label>Main Building Area (m² / Ping)<input id="main_area" type="number" step="0.01" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-800 text-sm"><span id="main_area_ping" class="block text-xs text-slate-500 mt-1">— Ping</span></label>
+            <label>Parking Type<select id="parking_type" class="w-full border rounded p-2"><option value="">Select</option><option>NOT_APPLICABLE</option><option>坡道平面</option><option>坡道機械</option><option>升降機械</option><option>一樓平面</option><option>升降平面</option><option>其他</option><option>塔式車位</option><option>UNKNOWN</option></select></label>
+            <label>Zoning Category<input id="lcm_zone" class="w-full border rounded p-2" placeholder="住宅區"></label></div>
             <div id="subjectProfileStatus" role="status" aria-live="polite" class="mt-3 text-xs text-slate-600"></div>
             <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                 <button id="btnRunQuery" onclick="runComparableRetrieval()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-md flex items-center gap-2 text-sm md:text-base cursor-pointer">
@@ -228,7 +228,7 @@
                 <!-- Horizontally scrollable table -->
                 <div class="w-full overflow-x-auto border border-slate-200 rounded-lg">
                     <table class="evidence-grid">
-                        <thead><tr class="bg-slate-100 text-slate-800 font-bold text-xs"><th scope="col" class="eg-center">Select</th><th scope="col" class="eg-center">Rank</th><th scope="col" class="eg-address">Address</th><th scope="col" class="eg-center">Transaction<br>Date</th><th scope="col" class="eg-num">Distance<br>(m)</th><th scope="col" class="eg-num">Building Area<br>(m²)</th><th scope="col" class="eg-num">Main Building<br>Area (m²)</th><th scope="col" class="eg-num">Land Area<br>(m²)</th><th scope="col" class="eg-num">Age at Sale<br>(years)</th><th scope="col" class="eg-center">Floor /<br>Total</th><th scope="col" class="eg-center">Layout<br>(B/L/B)</th><th scope="col" class="eg-num">Unit Price<br>(NTD/m²)</th><th scope="col" class="eg-num">Transaction Price<br>(NTD)</th><th scope="col" class="eg-wrap">Parking Type</th><th scope="col" class="eg-wrap">Structure</th><th scope="col" class="eg-center">Management</th><th scope="col" class="eg-wrap">LCM Zoning</th><th scope="col" class="eg-center">Temporal<br>Tier</th><th scope="col" class="eg-center">LCM<br>Cluster</th><th scope="col" class="">District</th><th scope="col" class="eg-wrap">Building Type</th><th scope="col" class="eg-num">Transportation<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Education<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Healthcare<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Shopping<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Recreation<br><small>m / count (1.2 km)</small></th></tr></thead>
+                        <thead><tr class="bg-slate-100 text-slate-800 font-bold text-xs"><th scope="col" class="eg-center">Select</th><th scope="col" class="eg-center">Rank</th><th scope="col" class="eg-address">Address</th><th scope="col" class="eg-center">Transaction<br>Date</th><th scope="col" class="eg-num">Distance<br>(m)</th><th scope="col" class="eg-num">Building Area<br>(m² / Ping)</th><th scope="col" class="eg-num">Main Building<br>Area (m² / Ping)</th><th scope="col" class="eg-num">Land Area<br>(m² / Ping)</th><th scope="col" class="eg-num">Building Age at<br>Sale (years)</th><th scope="col" class="eg-center">Subject Floor /<br>Total Floors</th><th scope="col" class="eg-center">Layout<br>(B/L/B)</th><th scope="col" class="eg-num">Unit Price<br>(NTD/m²)</th><th scope="col" class="eg-num">Transaction Price<br>(NTD)</th><th scope="col" class="eg-wrap">Parking Type</th><th scope="col" class="eg-wrap">Structural<br>Material</th><th scope="col" class="eg-center">Management<br>Committee</th><th scope="col" class="eg-wrap">Zoning Category</th><th scope="col" class="eg-center">Temporal<br>Tier</th><th scope="col" class="eg-center">LCM<br>Cluster</th><th scope="col" class="">District</th><th scope="col" class="eg-wrap">Building Type</th><th scope="col" class="eg-num">Transportation<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Education<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Healthcare<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Shopping<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Recreation<br><small>m / count (1.2 km)</small></th></tr></thead>
                         <tbody id="comparablesTableBody" class="divide-y divide-slate-100 font-medium text-xs"></tbody>
                     </table>
                 </div>
@@ -348,15 +348,15 @@
                 title_property_specs: "🏡 Subject Property Architectural & Cadastral Specifications",
                 badge_lot_lbl: "Parcel No.",
                 badge_completion_lbl: "Completed",
-                label_bldg_type: "Building Typology",
+                label_bldg_type: "Building Type",
                 label_main_use: "Primary Usage",
                 label_material: "Structural Material",
-                label_building_age: "Age (Years)",
-                label_building_area: "Floor Area (m² / Ping)",
+                label_building_age: "Building Age (years)",
+                label_building_area: "Building Area (m² / Ping)",
                 label_land_area: "Land Area (m² / Ping)",
                 label_floor: "Subject Floor",
                 label_total_floors: "Total Floors",
-                label_layout: "Layout (Bed/Living/Bath)",
+                label_layout: "Layout (B/L/B)",
                 label_elevator: "Elevator Facility",
                 label_management: "Management Committee",
                 label_parking: "Parking Space",
@@ -375,7 +375,7 @@
                 th_hist_price: "Historical Unit Price (NTD/Ping)",
                 th_hist_total: "Transaction Total Price (NTD)",
                 title_comp_grid: "🔍 Top-10 Appraisal Comparable Evidence Grid",
-                subtitle_comp_grid: "Select exactly 3 optimal comparables (System defaults to Top 1~3) to generate the standardized comparative appraisal report",
+                subtitle_comp_grid: "Select 3 comparables for appraisal. Initial selection: ranks 1–3; rank reflects retrieval priority, not final appraisal suitability.",
                 th_select: "Select",
                 th_rank: "Rank",
                 th_addr_date: "Address / Transaction Date",
@@ -530,7 +530,7 @@
                 if (zResp.ok) {
                     const zData = await zResp.json();
                     targetZoningData.zoning_type = zData['使用分區'] || zData['zoning_type'] || '';
-                    if(!document.getElementById('lcm_zone').value && targetZoningData.zoning_type) document.getElementById('lcm_zone').value='URBAN::'+targetZoningData.zoning_type;
+                    if(!document.getElementById('lcm_zone').value && targetZoningData.zoning_type) setZoningDisplay('URBAN::'+targetZoningData.zoning_type);
                     const bcr = zData['建蔽率_狀態'] || "";
                     const far = zData['容積率（基準）_狀態'] || "";
                     targetZoningData.bcr_far = (bcr || far) ? `${bcr}/${far}` : "";
@@ -557,7 +557,7 @@
                 material_cat: document.getElementById('material').value,
                 main_building_area: parseFloat(document.getElementById("main_area").value),
                 parking_type: document.getElementById("parking_type").value,
-                zoning_category: document.getElementById("lcm_zone").value,
+                zoning_category: zoningModelValue(),
                 building_age: parseFloat(document.getElementById('age').value),
                 building_area: parseFloat(document.getElementById('bldg_area').value),
                 land_area: parseFloat(document.getElementById('land_area').value),
@@ -621,9 +621,20 @@
             }
         }
 
+        function setZoningDisplay(raw){
+          const el=document.getElementById('lcm_zone');
+          el.dataset.raw=String(raw||''); el.value=el.dataset.raw.replace(/^URBAN::/, '');
+          el.dataset.display=el.value;
+        }
+        function zoningModelValue(){
+          const el=document.getElementById('lcm_zone'), v=el.value.trim();
+          if(v===el.dataset.display) return el.dataset.raw;
+          if(!v || v==='UNKNOWN' || v.includes('::')) return v;
+          return 'URBAN::'+v;
+        }
         const SQM_PER_PING = 3.305785;
         function refreshSubjectPing(){
-          for(const id of ['bldg_area','land_area']){
+          for(const id of ['bldg_area','land_area','main_area']){
             const el=document.getElementById(id),out=document.getElementById(id+'_ping');
             if(!out)continue;
             const n=el&&el.value!==''?Number(el.value):NaN;
@@ -631,7 +642,7 @@
           }
         }
         document.addEventListener('DOMContentLoaded',()=>{
-          for(const id of ['bldg_area','land_area'])document.getElementById(id)?.addEventListener('input',refreshSubjectPing);
+          for(const id of ['bldg_area','land_area','main_area'])document.getElementById(id)?.addEventListener('input',refreshSubjectPing);
           refreshSubjectPing();
         });
         function renderRetrievalResults(data, targetLat, targetLng) {
@@ -677,9 +688,10 @@
                 const compArea=Number(comp.building_area);
                 const areaDiff=Number.isFinite(subjectArea)&&subjectArea>0&&meaningful(comp.building_area)&&Number.isFinite(compArea)?`${(compArea-subjectArea)>=0?'+':''}${((compArea-subjectArea)/subjectArea*100).toFixed(1)}%`:'—';
                 const elevatorValue=(()=>{const v=comp.elevator;const raw=String(v??'').trim().toLowerCase();if(['1','1.0','yes','true','有'].includes(raw))return 'Yes';if(['0','0.0','no','false','無'].includes(raw))return 'No';const typ=String(comp.bldg_type||'');if(/無電梯/.test(typ))return 'No';if(/有電梯/.test(typ))return 'Yes';return '—';})();
+                const areaDisplay=v=>meaningful(v)&&Number.isFinite(Number(v))?`${fmt(v,2)}<span class="block text-xs text-slate-500">${fmt(Number(v)/SQM_PER_PING,2)} Ping</span>`:"—";
                 const cells = [
                   `<input type="checkbox" name="compCheckbox" value="${idx}" ${isPreChecked} onchange="updateSelectedCount()" class="w-4 h-4 accent-indigo-600">`,
-                  `#${comp.rank}`,esc(safe(comp.address)),esc(safe(comp.raw_transaction_date)),comp.temporal_tier,fmt(comp.distance_m,2),comp.cluster,esc(safe(comp.district)),esc(safe(comp.zoning_category).replace(/^URBAN::/, "")),esc(safe(comp.bldg_type)),fmt(comp.building_area,2),fmt(comp.building_area_net,2),fmt(comp.land_area,2),fmt(comp.building_age,2),`${floorText} / ${comp.total_floors}`,layout,esc(safe(comp.material)),esc(safe(comp.parking_type)),binary(comp.management_org),Number(comp.total_price_ntd).toLocaleString(),meaningful(comp.raw_unit_price_m2)?Number(comp.raw_unit_price_m2).toLocaleString():'—',esc(safe(comp.regulatory_status)),...['transportation','education','healthcare','shopping','recreation'].map(k=>`${fmt(comp[k+'_nearest_m'],1)} / ${fmt(comp[k+'_count_1200m'],0)}`)
+                  `#${comp.rank}`,esc(safe(comp.address)),esc(safe(comp.raw_transaction_date)),comp.temporal_tier,fmt(comp.distance_m,2),comp.cluster,esc(safe(comp.district)),esc(safe(comp.zoning_category).replace(/^URBAN::/, "")),esc(safe(comp.bldg_type)),areaDisplay(comp.building_area),areaDisplay(comp.building_area_net),areaDisplay(comp.land_area),fmt(comp.building_age,2),`${floorText} / ${comp.total_floors}`,layout,esc(safe(comp.material)),esc(safe(comp.parking_type)),binary(comp.management_org),Number(comp.total_price_ntd).toLocaleString(),meaningful(comp.raw_unit_price_m2)?Number(comp.raw_unit_price_m2).toLocaleString():'—',esc(safe(comp.regulatory_status)),...['transportation','education','healthcare','shopping','recreation'].map(k=>`${fmt(comp[k+'_nearest_m'],1)} / ${fmt(comp[k+'_count_1200m'],0)}`)
                 ];
                 const gridOrder = [0, 1, 2, 3, 5, 10, 11, 12, 13, 14, 15, 20, 19, 17, 16, 18, 8, 4, 6, 7, 9, 22, 23, 24, 25, 26];
                 const gridClasses = ["eg-center", "eg-center", "eg-address", "eg-center", "eg-center", "eg-num", "eg-center", "", "eg-wrap", "eg-wrap", "eg-num", "eg-num", "eg-num", "eg-num", "eg-center", "eg-center", "eg-wrap", "eg-wrap", "eg-center", "eg-num", "eg-num", "eg-wrap", "eg-num", "eg-num", "eg-num", "eg-num", "eg-num"];
@@ -790,7 +802,8 @@
             else if(main.includes('商')) document.getElementById('main_use').value='Commercial';
             document.getElementById('main_area').value=m.main_building_area_sqm ?? '';
             document.getElementById('parking_type').value=m.parking_type || '';
-            document.getElementById('lcm_zone').value=m.zoning_category || '';
+            setZoningDisplay(m.zoning_category || '');
+            refreshSubjectPing();
             const mat=document.getElementById('material'); if(m.building_material){if(![...mat.options].some(o=>o.value===m.building_material))mat.add(new Option(m.building_material_raw||m.building_material,m.building_material));mat.value=m.building_material;}
             refreshSubjectBuildingAge();
             historicalSubjectSignature=String(m.raw_row_id||'historical');
