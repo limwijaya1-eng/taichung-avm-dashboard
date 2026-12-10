@@ -108,9 +108,9 @@
                     <label id="t_label_material" class="block text-xs md:text-sm font-bold text-slate-700 mb-1">主要建材</label>
                     <select id="material" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-800 text-sm">
                         <option value="" selected>— Select / 選擇 —</option>
-                        <option value="鋼筋混凝土造">鋼筋混凝土造 (RC)</option>
-                        <option value="鋼骨造">鋼骨造 (Steel/SRC)</option>
-                        <option value="磚造/木造">磚造/木造 (Brick/Wood)</option>
+                        <option value="RC">鋼筋混凝土造 (RC)</option>
+                        <option value="STEEL">鋼骨造 (Steel)</option>
+                        <option value="BRICK">磚造 (Brick)</option>
                     </select>
                 </div>
                 <div>
@@ -168,6 +168,10 @@
                     </select>
                 </div>
             </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <label>Main building area (m²)<input id="main_area" type="number" step="0.01" class="w-full border rounded p-2"></label>
+            <label>LCM parking type<select id="parking_type" class="w-full border rounded p-2"><option value="">Select</option><option>NOT_APPLICABLE</option><option>坡道平面</option><option>坡道機械</option><option>升降機械</option><option>一樓平面</option><option>升降平面</option><option>其他</option><option>塔式車位</option><option>UNKNOWN</option></select></label>
+            <label>LCM zoning category<input id="lcm_zone" class="w-full border rounded p-2" placeholder="URBAN::住宅區"></label></div>
             <div id="subjectProfileStatus" role="status" aria-live="polite" class="mt-3 text-xs text-slate-600"></div>
             <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                 <button id="btnRunQuery" onclick="runComparableRetrieval()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-md flex items-center gap-2 text-sm md:text-base cursor-pointer">
@@ -212,7 +216,7 @@
                 <!-- Horizontally scrollable table -->
                 <div class="w-full overflow-x-auto border border-slate-200 rounded-lg">
                     <table class="text-left whitespace-nowrap" style="min-width:1700px;width:100%;table-layout:auto">
-                        <thead><tr class="bg-slate-100 text-slate-800 font-bold text-xs"><th class="px-3 py-3 text-left">Select</th><th class="px-3 py-3 text-left">Rank</th><th class="px-3 py-3 text-left">RGCR ID</th><th class="px-3 py-3 text-left">Address</th><th class="px-3 py-3 text-left">Similarity</th><th class="px-3 py-3 text-left">Transaction Date</th><th class="px-3 py-3 text-left">Floor Area (m² / Ping)</th><th class="px-3 py-3 text-left">Area Diff (%)</th><th class="px-3 py-3 text-left">Distance (m)</th><th class="px-3 py-3 text-left">Unit Price (NTD/Ping)</th><th class="px-3 py-3 text-left">Total Transaction Price (NTD)</th><th class="px-3 py-3 text-left">Age (yr)</th><th class="px-3 py-3 text-left">Floor / Total</th><th class="px-3 py-3 text-left">Layout</th><th class="px-3 py-3 text-left">Structure</th><th class="px-3 py-3 text-left">Elevator</th><th class="px-3 py-3 text-left">Management</th><th class="px-3 py-3 text-left">Parking</th><th class="px-3 py-3 text-left">Pareto Front</th><th class="px-3 py-3 text-left">Retrieval Explanation</th><th class="px-3 py-3 text-left">District</th><th class="px-3 py-3 text-left">Building type</th></tr></thead>
+                        <thead><tr class="bg-slate-100 text-slate-800 font-bold text-xs"><th class="px-3 py-3 text-left">Select</th><th class="px-3 py-3 text-left">Rank</th><th class="px-3 py-3 text-left">Address</th><th class="px-3 py-3 text-left">Transaction Date</th><th class="px-3 py-3 text-left">Temporal Tier</th><th class="px-3 py-3 text-left">Distance (m)</th><th class="px-3 py-3 text-left">LCM Cluster</th><th class="px-3 py-3 text-left">District</th><th class="px-3 py-3 text-left">LCM Zoning</th><th class="px-3 py-3 text-left">Building Type</th><th class="px-3 py-3 text-left">Building Area (m²)</th><th class="px-3 py-3 text-left">Main Building Area (m²)</th><th class="px-3 py-3 text-left">Land Area (m²)</th><th class="px-3 py-3 text-left">Age at Transaction (yr)</th><th class="px-3 py-3 text-left">Floor / Total</th><th class="px-3 py-3 text-left">Layout</th><th class="px-3 py-3 text-left">Structure</th><th class="px-3 py-3 text-left">Parking Type</th><th class="px-3 py-3 text-left">Management</th><th class="px-3 py-3 text-left">Transaction Price (NTD)</th><th class="px-3 py-3 text-left">Unit Price (NTD/m²)</th><th class="px-3 py-3 text-left">Regulatory Review</th><th class="px-3 py-3 text-left">Transportation nearest (m) / count (1,200m)</th><th class="px-3 py-3 text-left">Education nearest (m) / count (1,200m)</th><th class="px-3 py-3 text-left">Healthcare nearest (m) / count (1,200m)</th><th class="px-3 py-3 text-left">Shopping nearest (m) / count (1,200m)</th><th class="px-3 py-3 text-left">Recreation nearest (m) / count (1,200m)</th></tr></thead>
                         <tbody id="comparablesTableBody" class="divide-y divide-slate-100 font-medium text-xs"></tbody>
                     </table>
                 </div>
@@ -280,7 +284,7 @@
                 label_parking: "車位狀況",
                 btn_retrieve: "檢索 10 筆最適比較標的 (Retrieve Top-10)",
                 summary_tag: "檢索結果摘要 (Retrieval Summary)",
-                mean_sim_lbl: "平均綜合相似度",
+                mean_sim_lbl: "標的最大後驗機率",
                 mean_dist_lbl: "平均距離",
                 btn_export_appraisal: "匯出估價報告書 (Excel 4 工作表)",
                 btn_export_master: "匯出 10 筆母體清單 (3-Sheet Excel)",
@@ -301,7 +305,7 @@
                 th_dist: "距離",
                 th_sim_p: "物理 (s_p)",
                 th_sim_n: "環境 (s_n)",
-                th_sim_comp: "綜合相似 (S)",
+                th_sim_comp: "潛在類別",
                 th_raw_price: "成交單價 (元/坪)",
                 th_adj_rate: "期日修正率 (C)",
                 th_adj_price: "修正後單價 (元/坪)",
@@ -316,12 +320,12 @@
                 unit_price_lbl: "成交單價",
                 time_adj_lbl: "期日修正率 (C)",
                 adj_price_lbl: "期日修正後單價",
-                sim_lbl: "綜合相似度"
+                sim_lbl: "潛在類別"
             },
             en: {
                 langBtnText: "繁中",
                 header_title: "Taichung Real Estate Appraisal Decision Support System (Appraisal DSS)",
-                header_subtitle: "Two-Tower Metric Learning Recommendation (Top-10) → Expert Appraisal Selection (Top-3) → Official Valuation Report",
+                header_subtitle: "Mixed-Type LCM Recommendation (Top-10) → Expert Appraisal Selection (Top-3) → Official Valuation Report",
                 db_badge: "● PostgreSQL Index Engine: Active",
                 close_btn: "✕ Close Window",
                 label_target_address: "Subject Property Doorplate Address",
@@ -345,8 +349,8 @@
                 label_management: "Management Committee",
                 label_parking: "Parking Space",
                 btn_retrieve: "Retrieve Top-10 Optimal Comparables",
-                summary_tag: "Model Retrieval & Similarity Summary",
-                mean_sim_lbl: "Mean Composite Similarity",
+                summary_tag: "LCM Retrieval Summary",
+                mean_sim_lbl: "Subject MAP Probability",
                 mean_dist_lbl: "Mean Spatial Distance",
                 btn_export_appraisal: "Export Valuation Report (Excel 4-Sheets)",
                 btn_export_master: "Export Top-10 Candidate Pool (3-Sheet Excel)",
@@ -382,7 +386,7 @@
                 unit_price_lbl: "Unit Price",
                 time_adj_lbl: "Time Adj. Rate (C)",
                 adj_price_lbl: "Adjusted Price",
-                sim_lbl: "Composite Similarity"
+                sim_lbl: "Latent Class"
             }
         };
 
@@ -513,10 +517,11 @@
                 });
                 if (zResp.ok) {
                     const zData = await zResp.json();
-                    targetZoningData.zoning_type = zData['使用分區'] || zData['zoning_type'] || "第一之一種住宅區";
+                    targetZoningData.zoning_type = zData['使用分區'] || zData['zoning_type'] || '';
+                    if(!document.getElementById('lcm_zone').value && targetZoningData.zoning_type) document.getElementById('lcm_zone').value='URBAN::'+targetZoningData.zoning_type;
                     const bcr = zData['建蔽率_狀態'] || "";
                     const far = zData['容積率（基準）_狀態'] || "";
-                    targetZoningData.bcr_far = (bcr || far) ? `${bcr}/${far}` : "50%/140%";
+                    targetZoningData.bcr_far = (bcr || far) ? `${bcr}/${far}` : "";
                     targetZoningData.master_plan = zData['都市計畫區'] || "";
                 }
             } catch (e) {
@@ -538,14 +543,17 @@
                 bldg_type_cat: document.getElementById('bldg_type').value,
                 main_use_cat: document.getElementById('main_use').value,
                 material_cat: document.getElementById('material').value,
+                main_building_area: parseFloat(document.getElementById("main_area").value),
+                parking_type: document.getElementById("parking_type").value,
+                zoning_category: document.getElementById("lcm_zone").value,
                 building_age: parseFloat(document.getElementById('age').value),
                 building_area: parseFloat(document.getElementById('bldg_area').value),
                 land_area: parseFloat(document.getElementById('land_area').value),
-                floor: parseInt(document.getElementById('floor').value) || 3,
-                total_floors: parseInt(document.getElementById('total_floors').value) || 7,
-                bedrooms: parseInt(document.getElementById('rooms').value) || 3,
-                living_rooms: parseInt(document.getElementById('halls').value) || 2,
-                bathrooms: parseInt(document.getElementById('baths').value) || 2,
+                floor: parseInt(document.getElementById('floor').value),
+                total_floors: parseInt(document.getElementById('total_floors').value),
+                bedrooms: parseInt(document.getElementById('rooms').value),
+                living_rooms: parseInt(document.getElementById('halls').value),
+                bathrooms: parseInt(document.getElementById('baths').value),
                 elevator: parseInt(document.getElementById('elevator').value),
                 management_org: parseInt(document.getElementById('mgmt').value),
                 parking_availability: parseInt(document.getElementById('parking').value),
@@ -619,7 +627,7 @@
             document.getElementById('resultSection').classList.remove('hidden');
 
             if (document.getElementById('resTierSummary')) document.getElementById('resTierSummary').innerText = data.retrieval_tier;
-            if (document.getElementById('resMeanSim')) document.getElementById('resMeanSim').innerText = `${(data.mean_composite_similarity * 100).toFixed(1)}%`;
+            if (document.getElementById('resMeanSim')) document.getElementById('resMeanSim').innerText = `${(data.subject_posterior * 100).toFixed(1)}%`;
             if (document.getElementById('resMeanDist')) document.getElementById('resMeanDist').innerText = `${data.mean_geographic_distance_m} m`;
 
 
@@ -659,20 +667,7 @@
                 const elevatorValue=(()=>{const v=comp.elevator;const raw=String(v??'').trim().toLowerCase();if(['1','1.0','yes','true','有'].includes(raw))return 'Yes';if(['0','0.0','no','false','無'].includes(raw))return 'No';const typ=String(comp.bldg_type||'');if(/無電梯/.test(typ))return 'No';if(/有電梯/.test(typ))return 'Yes';return '—';})();
                 const cells = [
                   `<input type="checkbox" name="compCheckbox" value="${idx}" ${isPreChecked} onchange="updateSelectedCount()" class="w-4 h-4 accent-indigo-600">`,
-                  `#${comp.rank}`,
-                  String(comp.rgcr_row_id ?? comp.comparable_id ?? '—'),
-                  `<span class="font-semibold">${esc(safe(comp.address))}</span>`,
-                  Number.isFinite(Number(comp.composite_similarity))?Number(comp.composite_similarity).toFixed(4):'—',
-                  safe(comp.raw_transaction_date || comp.transaction_date_roc_chinese),
-                  (meaningful(comp.building_area)&&Number.isFinite(compArea)?`${compArea.toFixed(2)} / ${(compArea/SQM_PER_PING).toFixed(2)}`:'—'),areaDiff,fmt(comp.distance_m,0),
-                  Number(comp.raw_unit_price_m2)>0?Math.round(Number(comp.raw_unit_price_m2)*SQM_PER_PING).toLocaleString():'—',
-                  (meaningful(comp.total_price_ntd)&&Number(comp.total_price_ntd)>0?Math.round(Number(comp.total_price_ntd)).toLocaleString():'—'),
-                  fmt(comp.building_age,2),
-                  `${floorText} / ${meaningful(comp.total_floors)&&Number(comp.total_floors)!==0?comp.total_floors:'—'}`,
-                  layout,safe(comp.material),elevatorValue,binary(comp.management_org),
-                  binary(comp.parking_record_present ?? comp.parking_availability ?? comp.parking_type),
-                  comp.similarity_recency_pareto_front ?? '—',
-                  esc(compactRetrievalExplanation(comp) + (String(comp.address||'').replace(/\s/g,'')===String(document.getElementById('targetAddress').value||'').replace(/\s/g,'') && String(floorText)===String(document.getElementById('floor').value) ? ' Historical transaction of the same unit.' : '')),safe(comp.district),safe(comp.bldg_type)
+                  `#${comp.rank}`,esc(safe(comp.address)),esc(safe(comp.raw_transaction_date)),comp.temporal_tier,fmt(comp.distance_m,2),comp.cluster,esc(safe(comp.district)),esc(safe(comp.zoning_category)),esc(safe(comp.bldg_type)),fmt(comp.building_area,2),fmt(comp.building_area_net,2),fmt(comp.land_area,2),fmt(comp.building_age,2),`${floorText} / ${comp.total_floors}`,layout,esc(safe(comp.material)),esc(safe(comp.parking_type)),binary(comp.management_org),Number(comp.total_price_ntd).toLocaleString(),meaningful(comp.raw_unit_price_m2)?Number(comp.raw_unit_price_m2).toLocaleString():'—',esc(safe(comp.regulatory_status)),...['transportation','education','healthcare','shopping','recreation'].map(k=>`${fmt(comp[k+'_nearest_m'],1)} / ${fmt(comp[k+'_count_1200m'],0)}`)
                 ];
                 tr.innerHTML = cells.map((v,i)=>`<td class="px-3 py-2 border-b border-slate-100 align-top ${i===3?'min-w-64':''}">${v}</td>`).join('');
                 tbody.appendChild(tr);
@@ -697,7 +692,7 @@
                             <div>${t.unit_price_lbl}: <b>${pingPrice.toLocaleString()}</b> NTD/${t.ping_lbl}</div>
                             <div>${t.time_adj_lbl}: <b class="text-purple-800">${timeAdjPercent}</b></div>
                             <div>${t.adj_price_lbl}: <b class="text-indigo-900">${adjPingPrice.toLocaleString()}</b> NTD/${t.ping_lbl}</div>
-                            <div>${t.sim_lbl}: <b>${(comp.composite_similarity * 100).toFixed(1)}%</b></div>
+                            <div>${t.sim_lbl}: <b>${comp.cluster}</b></div>
                         </div>
                     `);
                 }
@@ -738,7 +733,7 @@
             const years = (valuation.getTime() - completion.getTime()) / 86400000 / 365.2425;
             ageInput.value = years >= 0 ? years.toFixed(2) : '';
         }
-        const subjectFields = ['bldg_type','main_use','material','age','bldg_area','land_area','floor','total_floors','rooms','halls','baths','elevator','mgmt','parking'];
+        const subjectFields = ['bldg_type','main_use','material','age','bldg_area','land_area','floor','total_floors','rooms','halls','baths','elevator','mgmt','parking','main_area','parking_type','lcm_zone'];
         document.addEventListener('DOMContentLoaded', () => {
             subjectFields.forEach(id => document.getElementById(id)?.addEventListener('input', () => { if (historicalSubjectSignature) subjectWasEdited = true; }));
         });
@@ -779,19 +774,15 @@
             const main=String(m.main_use_raw||'');
             if(main.includes('住')) document.getElementById('main_use').value='Residential';
             else if(main.includes('商')) document.getElementById('main_use').value='Commercial';
+            document.getElementById('main_area').value=m.main_building_area_sqm ?? '';
+            document.getElementById('parking_type').value=m.parking_type || '';
+            document.getElementById('lcm_zone').value=m.zoning_category || '';
+            const mat=document.getElementById('material'); if(m.building_material){if(![...mat.options].some(o=>o.value===m.building_material))mat.add(new Option(m.building_material_raw||m.building_material,m.building_material));mat.value=m.building_material;}
             refreshSubjectBuildingAge();
-            historicalSubjectSignature=String(m.rgcr_row_id||'historical');
-            document.getElementById('t_title_property_specs').title='Historical subject metadata synchronized with RGCR';
+            historicalSubjectSignature=String(m.raw_row_id||'historical');
+            document.getElementById('t_title_property_specs').title='Historical subject metadata synchronized with LCM feature master';
         }
-        function compactRetrievalExplanation(c){
-          const score=(v)=>v!==null&&v!==undefined&&Number.isFinite(Number(v))?Number(v).toFixed(3):'—';
-          const evidence=[];
-          if(c.same_district===true)evidence.push('same district');
-          else if(c.same_district===false)evidence.push('expanded geographic search');
-          if(c.same_community_verified===true)evidence.push('verified same community');
-          if(c.regulatory_status)evidence.push(`${String(c.regulatory_status).toLowerCase()} zoning/use`);
-          return `Combined ${score(c.composite_similarity)}; property ${score(c.property_similarity)}; neighborhood ${score(c.neighborhood_similarity)}${evidence.length?'; '+evidence.join('; '):''}.`;
-        }
+        function compactRetrievalExplanation(c){return `Same building type and latent class ${c.cluster}; tier ${c.temporal_tier}; distance ${c.distance_m} m.`;}
         const moiTimeCache = {};
         async function loadMoiTimeForSelected(){
           const comps=selectedForAppraisal();if(comps.length!==3)return;
