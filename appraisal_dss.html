@@ -183,7 +183,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
             <label>Main Building Area (m² / Ping)<input id="main_area" type="number" step="0.01" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-800 text-sm"><span id="main_area_ping" class="block text-xs text-slate-500 mt-1">— Ping</span></label>
             <label>Parking Type<select id="parking_type" class="w-full border rounded p-2"><option value="">Select</option><option>NOT_APPLICABLE</option><option>坡道平面</option><option>坡道機械</option><option>升降機械</option><option>一樓平面</option><option>升降平面</option><option>其他</option><option>塔式車位</option><option>UNKNOWN</option></select></label>
-            <label>Zoning Category<input id="lcm_zone" readonly title="Urban Planning GIS zoning; model feature is maintained separately" class="w-full border rounded p-2" placeholder="Data Not Available"></label><label>Model Zoning Category<select id="model_zone" class="w-full border rounded p-2" disabled><option value="">Select zoning</option></select><small id="model_zone_status" class="text-slate-500"></small></label></div>
+            <label>Zoning Category<select id="lcm_zone" class="w-full border rounded p-2" disabled><option value="">Select zoning</option></select><small id="zoning_status" class="text-slate-500"></small></label></div>
             <div id="subjectProfileStatus" role="status" aria-live="polite" class="mt-3 text-xs text-slate-600"></div>
             <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                 <button id="btnRunQuery" onclick="runComparableRetrieval()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-md flex items-center gap-2 text-sm md:text-base cursor-pointer">
@@ -546,7 +546,7 @@
         });
 
         async function runComparableRetrieval() {
-            if (!zoningModelValue()) return alert('Select a valid Model Zoning Category before retrieval.');
+            if (!zoningModelValue()) return alert('Select a valid Zoning Category before retrieval.');
             const btn = document.getElementById('btnRunQuery');
             btn.disabled = true;
             btn.innerHTML = `<span class="animate-spin">⏳</span> ${currentLang === 'zh' ? '正在檢索 10 筆最適比較標的...' : 'Retrieving Top-10 Optimal Comparables...'}`;
@@ -626,29 +626,37 @@
             }
         }
 
-        let historicalModelZoning = '';
         function setZoningDisplay(raw){
-          const v=String(raw||'').trim();
-          document.getElementById('lcm_zone').value=v || 'Data Not Available';
+          const el=document.getElementById('lcm_zone');
+          el.replaceChildren(new Option(raw || 'Data Not Available',raw || ''));
+          el.disabled=true;
         }
         function zoningModelValue(){
-          const el=document.getElementById('model_zone');
-          return el.disabled ? '' : el.value;
+          const el=document.getElementById('lcm_zone');
+          return el.dataset.ready==='1' ? el.value : '';
         }
         let zoningRequest=0;
-        async function refreshZoningOptions(initial=false){
-          const token=++zoningRequest, el=document.getElementById('model_zone'), status=document.getElementById('model_zone_status');
-          el.disabled=true; el.replaceChildren(new Option('Select zoning','')); status.textContent='Loading zoning categories…';
-          const q=new URLSearchParams({district:document.getElementById('targetDistrict').value.trim(),building_type:document.getElementById('bldg_type').value,lat:document.getElementById('targetLat').value,lng:document.getElementById('targetLng').value});
+        async function refreshZoningOptions(){
+          const token=++zoningRequest, el=document.getElementById('lcm_zone'), status=document.getElementById('zoning_status');
+          el.disabled=true; el.dataset.ready='0'; status.textContent='Loading zoning categories…';
+          const q=new URLSearchParams({district:document.getElementById('targetDistrict').value.trim(),building_type:document.getElementById('bldg_type').value,lat:document.getElementById('targetLat').value,lng:document.getElementById('targetLng').value,address:document.getElementById('targetAddress').value.trim()});
           try {
             const resp=await fetch(`${API_BASE_URL}/api/v1/appraisal/zoning-options?${q}`,{headers:{'ngrok-skip-browser-warning':'true'}});
             if(!resp.ok) throw Error(`HTTP ${resp.status}`);
             const data=await resp.json(); if(token!==zoningRequest)return;
-            for(const v of data.options){const label=v.replace(/^URBAN::/,'').replace(/^NONURBAN::/,'非都市土地：');el.add(new Option(label,v));}
-            const preferred=initial && historicalModelZoning ? historicalModelZoning : data.suggested;
-            if(data.options.includes(preferred))el.value=preferred;
-            el.disabled=!data.options.length;
-            status.textContent=!data.options.length?'No compatible zoning categories available.':el.value?'':'Select the appropriate model zoning category.';
+            el.replaceChildren(new Option('Select zoning',''));
+            for(const v of data.options)el.add(new Option(v,v));
+            if(data.suggested){
+              if(!data.options.includes(data.suggested))el.add(new Option(data.suggested,data.suggested));
+              el.value=data.suggested;
+              el.disabled=true;
+              el.dataset.ready=data.supported?'1':'0';
+              status.textContent=data.supported?'':'This zoning is not supported for retrieval.';
+            }else{
+              el.disabled=!data.options.length; el.dataset.ready=data.options.length?'1':'0';
+              status.textContent=data.options.length?'':'No compatible zoning categories available.';
+            }
+            targetZoningData.zoning_type=el.value;
           }catch(err){if(token===zoningRequest)status.textContent='Unable to load zoning categories: '+err.message;}
         }
         const SQM_PER_PING = 3.305785;
@@ -781,7 +789,7 @@
         const subjectFields = ['bldg_type','main_use','material','age','bldg_area','land_area','floor','total_floors','rooms','halls','baths','elevator','mgmt','parking','main_area','parking_type'];
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('bldg_type').addEventListener('change',()=>refreshZoningOptions());
-            document.getElementById('model_zone').addEventListener('change',()=>{subjectWasEdited=true;});
+            document.getElementById('lcm_zone').addEventListener('change',e=>{subjectWasEdited=true;targetZoningData.zoning_type=e.target.value;});
             subjectFields.forEach(id => document.getElementById(id)?.addEventListener('input', () => { if (historicalSubjectSignature) subjectWasEdited = true; }));
         });
         function syncHistoricalSubject(m) {
@@ -823,7 +831,6 @@
             else if(main.includes('商')) document.getElementById('main_use').value='Commercial';
             document.getElementById('main_area').value=m.main_building_area_sqm ?? '';
             document.getElementById('parking_type').value=m.parking_type || '';
-            historicalModelZoning = m.zoning_category || '';
             refreshSubjectPing();
             const mat=document.getElementById('material'); if(m.building_material){if(![...mat.options].some(o=>o.value===m.building_material))mat.add(new Option(m.building_material_raw||m.building_material,m.building_material));mat.value=m.building_material;}
             refreshSubjectBuildingAge();
