@@ -74,11 +74,11 @@
                     </h2>
                     <div class="grid grid-cols-2 gap-3 text-sm">
                         <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                            <span class="text-slate-600 block text-[14px] font-medium">計畫區名稱</span>
+                            <span class="text-slate-600 block text-[14px] font-medium">都市計畫區</span>
                             <span id="f_plan_district" class="font-bold text-black mt-1 block text-base leading-relaxed">-</span>
                         </div>
                         <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                            <span class="text-slate-600 block text-[14px] font-medium">計畫案名稱</span>
+                            <span class="text-slate-600 block text-[14px] font-medium">細部計畫區</span>
                             <span id="f_plan_case" class="font-bold text-black mt-1 block text-base leading-relaxed">-</span>
                         </div>
                         <div class="bg-purple-50/80 p-3 rounded-lg border border-purple-300 shadow-2xs">
@@ -118,6 +118,7 @@
                         <div id="box_bcr" class="bg-emerald-50/80 p-3 rounded-lg border border-emerald-200"></div>
                         <div id="box_far_base" class="bg-amber-50/80 p-3 rounded-lg border border-amber-200"></div>
                         <div id="box_far_max" class="bg-white p-3 rounded-lg border border-slate-200 col-span-2"></div>
+                        <div id="box_other_regulations" class="bg-white p-3 rounded-lg border border-slate-200 col-span-2"></div>
                         <div id="box_height" class="bg-white p-3 rounded-lg border border-slate-200"></div>
                         <div id="box_excavation" class="bg-white p-3 rounded-lg border border-slate-200"></div>
                         <div id="box_min_site" class="bg-white p-3 rounded-lg border border-slate-200 col-span-2"></div>
@@ -202,7 +203,7 @@
                     </h2>
                     <div class="bg-white border border-indigo-100 p-3.5 rounded-lg flex items-center justify-between text-sm">
                         <div id="pdfActionArea" class="w-full">
-                            <span class="text-slate-400 italic font-mono text-sm">尚未關聯 PDF 檔案</span>
+                            <span class="text-slate-400 italic font-mono text-sm">Data Not Available</span>
                         </div>
                     </div>
                 </section>
@@ -345,11 +346,11 @@
             } catch (error) { console.error(error); }
         });
 
-        const def_clean = (val) => (val === "nan" || val === "None" || val === "Data Not Available" || !val) ? "" : String(val).trim();
+        const def_clean = (val) => (val === "nan" || val === "None" || val === "Data Not Available" || val == null || val === "") ? "" : String(val).trim();
 
         function safeSetText(id, value) {
             const el = document.getElementById(id);
-            if (el) el.innerText = value || "-";
+            if (el) el.innerText = value || "Data Not Available";
         }
 
         function renderRegulationCard(containerId, label, statusVal, sourceVal, noteVal, isHighlight = false) {
@@ -366,7 +367,7 @@
                     ${src ? `<span class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded text-[11px] font-mono shrink-0 font-bold">${src}</span>` : ''}
                 </div>
                 <div class="mt-1 font-bold ${isHighlight ? 'text-black text-lg md:text-xl' : 'text-slate-900 text-sm md:text-base'} leading-relaxed">
-                    ${s || '-'}
+                    ${s || 'Data Not Available'}
                 </div>
             `;
 
@@ -488,24 +489,30 @@
             document.getElementById('pdfIframe').src = "";
         }
 
+        function formatSpatialRatio(value) {
+            const text = def_clean(value);
+            return /^\d+(\.\d+)?$/.test(text) ? text + '%' : text;
+        }
+
         function updateDashboardUI(data) {
             safeSetText('resAddress', def_clean(data.full_address));
             safeSetText('resCoords', `Lat: ${data.wgs84_latitude}, Lng: ${data.wgs84_longitude}`);
             safeSetText('resDistrict', def_clean(data.district));
             safeSetText('resZoningType', def_clean(data.zoning_type));
 
-            safeSetText('f_plan_district', def_clean(data['計畫區名稱']));
-            safeSetText('f_plan_case', def_clean(data['計畫案名稱']));
-            const resolvedZoningDoc = data['使用分區／用地名稱'] || data.zoning_type || '-';
+            safeSetText('f_plan_district', def_clean(data.master_plan));
+            safeSetText('f_plan_case', def_clean(data.detailed_plan));
+            const resolvedZoningDoc = data.zoning_type || '-';
             safeSetText('f_zoning_doc', def_clean(resolvedZoningDoc));
             safeSetText('f_zoning_cat', def_clean(data['分區類別']));
 
-            safeSetText('f_version_date', def_clean(data['版本文號／日期']));
-            safeSetText('f_pdf_snapshot', def_clean(data['來源PDF檔名（快照）']));
+            safeSetText('f_version_date', [data.spatial_publication_number, data.spatial_publication_date].map(def_clean).filter(Boolean).join(' / '));
+            safeSetText('f_pdf_snapshot', def_clean(data.pdf_filename));
 
-            renderRegulationCard('box_bcr', '建蔽率', data['建蔽率_狀態'], data['建蔽率_出處'], data['建蔽率_備註'], true);
-            renderRegulationCard('box_far_base', '容積率（基準）', data['容積率（基準）_狀態'], data['容積率（基準）_出處'], data['容積率（基準）_備註'], true);
-            renderRegulationCard('box_far_max', '容積率（上限）', data['容積率（上限）_狀態'], data['容積率（上限）_出處'], data['容積率（上限）_備註']);
+            renderRegulationCard('box_bcr', '建蔽率', formatSpatialRatio(data.spatial_bcr), 'Spatial GIS', null, true);
+            renderRegulationCard('box_far_base', '容積率（基準）', formatSpatialRatio(data.spatial_far), 'Spatial GIS', null, true);
+            renderRegulationCard('box_far_max', '容積率（上限）', formatSpatialRatio(data.spatial_max_far), 'Spatial GIS', null);
+            renderRegulationCard('box_other_regulations', '其他規定', data.spatial_other_regulations, 'Spatial GIS', null);
             renderRegulationCard('box_height', '建築物高度比／最高高度', data['建築物高度比／最高高度_狀態'], data['建築物高度比／最高高度_出處'], data['建築物高度比／最高高度_備註']);
             renderRegulationCard('box_excavation', '開挖率', data['開挖率_狀態'], data['開挖率_出處'], data['開挖率_備註']);
             renderRegulationCard('box_min_site', '最小基地面積', data['最小基地面積_狀態'], data['最小基地面積_出處'], data['最小基地面積_備註']);
@@ -537,7 +544,7 @@
             const pdfActionBox = document.getElementById('pdfActionArea');
 
             if (pdfActionBox) {
-                if (pdfFilename && pdfFilename.trim() !== "" && pdfFilename !== "None" && recordId) {
+                if (data.pdf_status === "filename_aligned" && pdfFilename && pdfFilename.trim() !== "" && pdfFilename !== "None" && recordId) {
                     pdfActionBox.innerHTML = `
                         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full py-1">
                             <div class="flex items-center gap-2 overflow-hidden">
@@ -553,7 +560,7 @@
                         </div>
                     `;
                 } else {
-                    pdfActionBox.innerHTML = `<span class="text-slate-400 italic text-sm">尚未關聯 PDF 檔案</span>`;
+                    pdfActionBox.innerHTML = `<span class="text-slate-400 italic text-sm">Data Not Available</span>`;
                 }
             }
         }
