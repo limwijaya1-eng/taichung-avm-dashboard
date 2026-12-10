@@ -183,7 +183,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
             <label>Main Building Area (m² / Ping)<input id="main_area" type="number" step="0.01" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-800 text-sm"><span id="main_area_ping" class="block text-xs text-slate-500 mt-1">— Ping</span></label>
             <label>Parking Type<select id="parking_type" class="w-full border rounded p-2"><option value="">Select</option><option>NOT_APPLICABLE</option><option>坡道平面</option><option>坡道機械</option><option>升降機械</option><option>一樓平面</option><option>升降平面</option><option>其他</option><option>塔式車位</option><option>UNKNOWN</option></select></label>
-            <label>Zoning Category<input id="lcm_zone" class="w-full border rounded p-2" placeholder="住宅區"></label></div>
+            <label>Zoning Category<input id="lcm_zone" readonly title="Urban Planning GIS zoning; model feature is maintained separately" class="w-full border rounded p-2" placeholder="Data Not Available"></label></div>
             <div id="subjectProfileStatus" role="status" aria-live="polite" class="mt-3 text-xs text-slate-600"></div>
             <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                 <button id="btnRunQuery" onclick="runComparableRetrieval()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-md flex items-center gap-2 text-sm md:text-base cursor-pointer">
@@ -255,8 +255,8 @@
         let currentLang = localStorage.getItem('appraisal_dss_lang') || 'zh';
 
         let targetZoningData = {
-            zoning_type: "第一之一種住宅區",
-            bcr_far: "50%/140%",
+            zoning_type: "",
+            bcr_far: "",
             master_plan: "",
             district: "西屯區",
             land_parcel_raw: "",
@@ -530,13 +530,15 @@
                 if (zResp.ok) {
                     const zData = await zResp.json();
                     targetZoningData.zoning_type = zData['使用分區'] || zData['zoning_type'] || '';
-                    if(!document.getElementById('lcm_zone').value && targetZoningData.zoning_type) setZoningDisplay('URBAN::'+targetZoningData.zoning_type);
+                    setZoningDisplay(targetZoningData.zoning_type);
                     const bcr = zData['建蔽率_狀態'] || "";
                     const far = zData['容積率（基準）_狀態'] || "";
                     targetZoningData.bcr_far = (bcr || far) ? `${bcr}/${far}` : "";
                     targetZoningData.master_plan = zData['都市計畫區'] || "";
                 }
+                else { setZoningDisplay(''); }
             } catch (e) {
+                setZoningDisplay('');
                 console.warn("Gagal memuat detail zonasi target:", e);
             }
         });
@@ -621,15 +623,15 @@
             }
         }
 
+        let historicalModelZoning = '';
         function setZoningDisplay(raw){
-          const el=document.getElementById('lcm_zone');
-          el.dataset.raw=String(raw||''); el.value=el.dataset.raw.replace(/^URBAN::/, '');
-          el.dataset.display=el.value;
+          const v=String(raw||'').trim();
+          document.getElementById('lcm_zone').value=v || 'Data Not Available';
         }
         function zoningModelValue(){
-          const el=document.getElementById('lcm_zone'), v=el.value.trim();
-          if(v===el.dataset.display) return el.dataset.raw;
-          if(!v || v==='UNKNOWN' || v.includes('::')) return v;
+          if(historicalModelZoning) return historicalModelZoning;
+          const v=String(targetZoningData.zoning_type||'').trim();
+          if(!v || v==='Data Not Available') return 'UNKNOWN';
           return 'URBAN::'+v;
         }
         const SQM_PER_PING = 3.305785;
@@ -691,7 +693,7 @@
                 const areaDisplay=v=>meaningful(v)&&Number.isFinite(Number(v))?`${fmt(v,2)}<span class="block text-xs text-slate-500">${fmt(Number(v)/SQM_PER_PING,2)} Ping</span>`:"—";
                 const cells = [
                   `<input type="checkbox" name="compCheckbox" value="${idx}" ${isPreChecked} onchange="updateSelectedCount()" class="w-4 h-4 accent-indigo-600">`,
-                  `#${comp.rank}`,esc(safe(comp.address)),esc(safe(comp.raw_transaction_date)),comp.temporal_tier,fmt(comp.distance_m,2),comp.cluster,esc(safe(comp.district)),esc(safe(comp.zoning_category).replace(/^URBAN::/, "")),esc(safe(comp.bldg_type)),areaDisplay(comp.building_area),areaDisplay(comp.building_area_net),areaDisplay(comp.land_area),fmt(comp.building_age,2),`${floorText} / ${comp.total_floors}`,layout,esc(safe(comp.material)),esc(safe(comp.parking_type)),binary(comp.management_org),Number(comp.total_price_ntd).toLocaleString(),meaningful(comp.raw_unit_price_m2)?Number(comp.raw_unit_price_m2).toLocaleString():'—',esc(safe(comp.regulatory_status)),...['transportation','education','healthcare','shopping','recreation'].map(k=>`${fmt(comp[k+'_nearest_m'],1)} / ${fmt(comp[k+'_count_1200m'],0)}`)
+                  `#${comp.rank}`,esc(safe(comp.address)),esc(safe(comp.raw_transaction_date)),comp.temporal_tier,fmt(comp.distance_m,2),comp.cluster,esc(safe(comp.district)),esc(comp.gis_zoning_category || "Data Not Available"),esc(safe(comp.bldg_type)),areaDisplay(comp.building_area),areaDisplay(comp.building_area_net),areaDisplay(comp.land_area),fmt(comp.building_age,2),`${floorText} / ${comp.total_floors}`,layout,esc(safe(comp.material)),esc(safe(comp.parking_type)),binary(comp.management_org),Number(comp.total_price_ntd).toLocaleString(),meaningful(comp.raw_unit_price_m2)?Number(comp.raw_unit_price_m2).toLocaleString():'—',esc(safe(comp.regulatory_status)),...['transportation','education','healthcare','shopping','recreation'].map(k=>`${fmt(comp[k+'_nearest_m'],1)} / ${fmt(comp[k+'_count_1200m'],0)}`)
                 ];
                 const gridOrder = [0, 1, 2, 3, 5, 10, 11, 12, 13, 14, 15, 20, 19, 17, 16, 18, 8, 4, 6, 7, 9, 22, 23, 24, 25, 26];
                 const gridClasses = ["eg-center", "eg-center", "eg-address", "eg-center", "eg-center", "eg-num", "eg-center", "", "eg-wrap", "eg-wrap", "eg-num", "eg-num", "eg-num", "eg-num", "eg-center", "eg-center", "eg-wrap", "eg-wrap", "eg-center", "eg-num", "eg-num", "eg-wrap", "eg-num", "eg-num", "eg-num", "eg-num", "eg-num"];
@@ -759,7 +761,7 @@
             const years = (valuation.getTime() - completion.getTime()) / 86400000 / 365.2425;
             ageInput.value = years >= 0 ? years.toFixed(2) : '';
         }
-        const subjectFields = ['bldg_type','main_use','material','age','bldg_area','land_area','floor','total_floors','rooms','halls','baths','elevator','mgmt','parking','main_area','parking_type','lcm_zone'];
+        const subjectFields = ['bldg_type','main_use','material','age','bldg_area','land_area','floor','total_floors','rooms','halls','baths','elevator','mgmt','parking','main_area','parking_type'];
         document.addEventListener('DOMContentLoaded', () => {
             subjectFields.forEach(id => document.getElementById(id)?.addEventListener('input', () => { if (historicalSubjectSignature) subjectWasEdited = true; }));
         });
@@ -802,7 +804,7 @@
             else if(main.includes('商')) document.getElementById('main_use').value='Commercial';
             document.getElementById('main_area').value=m.main_building_area_sqm ?? '';
             document.getElementById('parking_type').value=m.parking_type || '';
-            setZoningDisplay(m.zoning_category || '');
+            historicalModelZoning = m.zoning_category || '';
             refreshSubjectPing();
             const mat=document.getElementById('material'); if(m.building_material){if(![...mat.options].some(o=>o.value===m.building_material))mat.add(new Option(m.building_material_raw||m.building_material,m.building_material));mat.value=m.building_material;}
             refreshSubjectBuildingAge();
