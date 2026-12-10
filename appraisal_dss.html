@@ -535,6 +535,7 @@
                     const bcr = zData['建蔽率_狀態'] || "";
                     const far = zData['容積率（基準）_狀態'] || "";
                     targetZoningData.bcr_far = (bcr || far) ? `${bcr}/${far}` : "";
+                    targetZoningData.spatial_bcr_far=targetZoningData.bcr_far;
                     targetZoningData.master_plan = zData['都市計畫區'] || "";
                 }
                 else { setZoningDisplay(''); }
@@ -628,7 +629,8 @@
 
         function setZoningDisplay(raw){
           const el=document.getElementById('lcm_zone');
-          el.replaceChildren(new Option(raw || 'Data Not Available',raw || ''));
+          el.dataset.gis=raw || '';
+          el.replaceChildren(new Option(raw || 'Select zoning',raw || ''));
           el.disabled=true;
         }
         function zoningModelValue(){
@@ -640,23 +642,20 @@
           const token=++zoningRequest, el=document.getElementById('lcm_zone'), status=document.getElementById('zoning_status');
           el.disabled=true; el.dataset.ready='0'; status.textContent='Loading zoning categories…';
           const q=new URLSearchParams({district:document.getElementById('targetDistrict').value.trim(),building_type:document.getElementById('bldg_type').value,lat:document.getElementById('targetLat').value,lng:document.getElementById('targetLng').value,address:document.getElementById('targetAddress').value.trim()});
+          if(!q.get('building_type')){status.textContent='Select Building Type first.'; return;}
           try {
             const resp=await fetch(`${API_BASE_URL}/api/v1/appraisal/zoning-options?${q}`,{headers:{'ngrok-skip-browser-warning':'true'}});
             if(!resp.ok) throw Error(`HTTP ${resp.status}`);
             const data=await resp.json(); if(token!==zoningRequest)return;
             el.replaceChildren(new Option('Select zoning',''));
             for(const v of data.options)el.add(new Option(v,v));
-            if(data.suggested){
-              if(!data.options.includes(data.suggested))el.add(new Option(data.suggested,data.suggested));
-              el.value=data.suggested;
-              el.disabled=true;
-              el.dataset.ready=data.supported?'1':'0';
-              status.textContent=data.supported?'':'This zoning is not supported for retrieval.';
-            }else{
-              el.disabled=!data.options.length; el.dataset.ready=data.options.length?'1':'0';
-              status.textContent=data.options.length?'':'No compatible zoning categories available.';
-            }
+            el.dataset.gis=data.suggested || '';
+            if(data.suggested && data.options.includes(data.suggested)) el.value=data.suggested;
+            el.disabled=!data.options.length;
+            el.dataset.ready=data.options.length?'1':'0';
+            status.textContent=data.options.length?'':'No compatible zoning categories available.';
             targetZoningData.zoning_type=el.value;
+            targetZoningData.bcr_far=el.value===el.dataset.gis?(targetZoningData.spatial_bcr_far||''):'';
           }catch(err){if(token===zoningRequest)status.textContent='Unable to load zoning categories: '+err.message;}
         }
         const SQM_PER_PING = 3.305785;
@@ -789,7 +788,7 @@
         const subjectFields = ['bldg_type','main_use','material','age','bldg_area','land_area','floor','total_floors','rooms','halls','baths','elevator','mgmt','parking','main_area','parking_type'];
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('bldg_type').addEventListener('change',()=>refreshZoningOptions());
-            document.getElementById('lcm_zone').addEventListener('change',e=>{subjectWasEdited=true;targetZoningData.zoning_type=e.target.value;});
+            document.getElementById('lcm_zone').addEventListener('change',e=>{subjectWasEdited=true;targetZoningData.zoning_type=e.target.value;targetZoningData.bcr_far=e.target.value===e.target.dataset.gis?(targetZoningData.spatial_bcr_far||''):'';});
             subjectFields.forEach(id => document.getElementById(id)?.addEventListener('input', () => { if (historicalSubjectSignature) subjectWasEdited = true; }));
         });
         function syncHistoricalSubject(m) {
