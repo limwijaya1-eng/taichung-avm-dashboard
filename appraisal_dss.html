@@ -648,13 +648,13 @@
             if(!resp.ok) throw Error(`HTTP ${resp.status}`);
             const data=await resp.json(); if(token!==zoningRequest)return;
             el.replaceChildren(new Option('Select zoning',''));
-            for(const v of data.options)el.add(new Option(v,v));
-            el.dataset.gis=data.suggested || '';
+            for(const v of data.options)el.add(new Option(v.replace(/^URBAN::/,'').replace(/^NONURBAN::/,'') + (v.startsWith('NONURBAN::')?' (Non-urban)':v.startsWith('URBAN::')?' (Urban)':''),v));
+            el.dataset.gis=data.gis_zoning || ''; 
             if(data.suggested && data.options.includes(data.suggested)) el.value=data.suggested;
             el.disabled=!data.options.length;
             el.dataset.ready=data.options.length?'1':'0';
-            status.textContent=data.options.length?'':'No compatible zoning categories available.';
-            targetZoningData.zoning_type=el.value;
+            status.textContent=data.options.length?(data.zoning_source==='Historical MOI'?'Source: Historical MOI transaction; current GIS zoning unavailable.':(!data.gis_zoning?'GIS zoning unavailable; select a verified category manually.':'')):'No compatible zoning categories available.';
+            targetZoningData.zoning_type=el.value.replace(/^(?:NONURBAN|URBAN)::/,'');
             targetZoningData.bcr_far=el.value===el.dataset.gis?(targetZoningData.spatial_bcr_far||''):'';
           }catch(err){if(token===zoningRequest)status.textContent='Unable to load zoning categories: '+err.message;}
         }
@@ -788,7 +788,7 @@
         const subjectFields = ['bldg_type','main_use','material','age','bldg_area','land_area','floor','total_floors','rooms','halls','baths','elevator','mgmt','parking','main_area','parking_type'];
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('bldg_type').addEventListener('change',()=>refreshZoningOptions());
-            document.getElementById('lcm_zone').addEventListener('change',e=>{subjectWasEdited=true;targetZoningData.zoning_type=e.target.value;targetZoningData.bcr_far=e.target.value===e.target.dataset.gis?(targetZoningData.spatial_bcr_far||''):'';});
+            document.getElementById('lcm_zone').addEventListener('change',e=>{subjectWasEdited=true;targetZoningData.zoning_type=e.target.value.replace(/^(?:NONURBAN|URBAN)::/,'');document.getElementById('zoning_status').textContent='Source: Manual selection';targetZoningData.bcr_far=e.target.value===e.target.dataset.gis?(targetZoningData.spatial_bcr_far||''):'';});
             subjectFields.forEach(id => document.getElementById(id)?.addEventListener('input', () => { subjectWasEdited = true; }));
         });
         function syncHistoricalSubject(m) {
