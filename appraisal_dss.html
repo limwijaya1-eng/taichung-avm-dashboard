@@ -228,7 +228,7 @@
                 <!-- Horizontally scrollable table -->
                 <div class="w-full overflow-x-auto border border-slate-200 rounded-lg">
                     <table class="evidence-grid">
-                        <thead><tr class="bg-slate-100 text-slate-800 font-bold text-xs"><th scope="col" class="eg-center">Select</th><th scope="col" class="eg-center">Rank</th><th scope="col" class="eg-address">Address</th><th scope="col" class="eg-center">Transaction<br>Date</th><th scope="col" class="eg-num">Distance<br>(m)</th><th scope="col" class="eg-num">Building Area<br>(m² / Ping)</th><th scope="col" class="eg-num">Main Building<br>Area (m² / Ping)</th><th scope="col" class="eg-num">Land Area<br>(m² / Ping)</th><th scope="col" class="eg-num">Building Age at<br>Sale (years)</th><th scope="col" class="eg-center">Subject Floor /<br>Total Floors</th><th scope="col" class="eg-center">Layout<br>(B/L/B)</th><th scope="col" class="eg-num">Unit Price<br>(NTD/m²)</th><th scope="col" class="eg-num">Transaction Price<br>(NTD)</th><th scope="col" class="eg-wrap">Parking Type</th><th scope="col" class="eg-wrap">Structural<br>Material</th><th scope="col" class="eg-center">Management<br>Committee</th><th scope="col" class="eg-wrap">Zoning Category</th><th scope="col" class="eg-center">Temporal<br>Tier</th><th scope="col" class="eg-center">LCM<br>Cluster</th><th scope="col" class="">District</th><th scope="col" class="eg-wrap">Building Type</th><th scope="col" class="eg-num">Transportation<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Education<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Healthcare<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Shopping<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Recreation<br><small>m / count (1.2 km)</small></th></tr></thead>
+                        <thead><tr class="bg-slate-100 text-slate-800 font-bold text-xs"><th scope="col" class="eg-center">Select</th><th scope="col" class="eg-center">Rank</th><th scope="col" class="eg-address">Address</th><th scope="col" class="eg-center">Transaction<br>Date</th><th scope="col" class="eg-num">Distance<br>(m)</th><th scope="col" class="eg-num">Building Area<br>(m² / Ping)</th><th scope="col" class="eg-num">Main Building<br>Area (m² / Ping)</th><th scope="col" class="eg-num">Land Area<br>(m² / Ping)</th><th scope="col" class="eg-num">Building Age at<br>Sale (years)</th><th scope="col" class="eg-center">Subject Floor /<br>Total Floors</th><th scope="col" class="eg-center">Layout<br>(B/L/B)</th><th scope="col" class="eg-num">Unit Price<br>(NTD/m²)</th><th scope="col" class="eg-num">Transaction Price<br>(NTD)</th><th scope="col" class="eg-num">Parking Price<br>(NTD)</th><th scope="col" class="eg-wrap">Parking Type</th><th scope="col" class="eg-wrap">Structural<br>Material</th><th scope="col" class="eg-center">Management<br>Committee</th><th scope="col" class="eg-wrap">Zoning Category</th><th scope="col" class="eg-center">Temporal<br>Tier</th><th scope="col" class="eg-center">LCM<br>Cluster</th><th scope="col" class="">District</th><th scope="col" class="eg-wrap">Building Type</th><th scope="col" class="eg-num">Transportation<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Education<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Healthcare<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Shopping<br><small>m / count (1.2 km)</small></th><th scope="col" class="eg-num">Recreation<br><small>m / count (1.2 km)</small></th></tr></thead>
                         <tbody id="comparablesTableBody" class="divide-y divide-slate-100 font-medium text-xs"></tbody>
                     </table>
                 </div>
@@ -717,10 +717,10 @@
                 const areaDisplay=v=>meaningful(v)&&Number.isFinite(Number(v))?`${fmt(v,2)}<span class="block text-xs text-slate-500">${fmt(Number(v)/SQM_PER_PING,2)} Ping</span>`:"—";
                 const cells = [
                   `<input type="checkbox" name="compCheckbox" value="${idx}" ${isPreChecked} onchange="updateSelectedCount()" class="w-4 h-4 accent-indigo-600">`,
-                  `#${comp.rank}`,esc(safe(comp.address)),esc(safe(comp.raw_transaction_date)),comp.temporal_tier,fmt(comp.distance_m,2),comp.cluster,esc(safe(comp.district)),esc(comp.gis_zoning_category || "Data Not Available"),esc(safe(comp.bldg_type)),areaDisplay(comp.building_area),areaDisplay(comp.building_area_net),areaDisplay(comp.land_area),fmt(comp.building_age,2),`${floorText} / ${comp.total_floors}`,layout,esc(safe(comp.material)),esc(safe(comp.parking_type)),binary(comp.management_org),Number(comp.total_price_ntd).toLocaleString(),meaningful(comp.raw_unit_price_m2)?Number(comp.raw_unit_price_m2).toLocaleString():'—',esc(safe(comp.regulatory_status)),...['transportation','education','healthcare','shopping','recreation'].map(k=>`${fmt(comp[k+'_nearest_m'],1)} / ${fmt(comp[k+'_count_1200m'],0)}`)
+                  `#${comp.rank}`,esc(safe(comp.address)),esc(safe(comp.raw_transaction_date)),comp.temporal_tier,fmt(comp.distance_m,2),comp.cluster,esc(safe(comp.district)),esc(comp.gis_zoning_category || "Data Not Available"),esc(safe(comp.bldg_type)),areaDisplay(comp.building_area),areaDisplay(comp.building_area_net),areaDisplay(comp.land_area),fmt(comp.building_age,2),`${floorText} / ${comp.total_floors}`,layout,esc(safe(comp.material)),esc(safe(comp.parking_type)),binary(comp.management_org),Number(comp.total_price_ntd).toLocaleString(),meaningful(comp.raw_unit_price_m2)?Number(comp.raw_unit_price_m2).toLocaleString():'—',esc(safe(comp.regulatory_status)),...['transportation','education','healthcare','shopping','recreation'].map(k=>`${fmt(comp[k+'_nearest_m'],1)} / ${fmt(comp[k+'_count_1200m'],0)}`), Number.isFinite(Number(comp.parking_unit_price)) && Number(comp.parking_unit_price)>0 ? Number(comp.parking_unit_price).toLocaleString() : '0'
                 ];
-                const gridOrder = [0, 1, 2, 3, 5, 10, 11, 12, 13, 14, 15, 20, 19, 17, 16, 18, 8, 4, 6, 7, 9, 22, 23, 24, 25, 26];
-                const gridClasses = ["eg-center", "eg-center", "eg-address", "eg-center", "eg-center", "eg-num", "eg-center", "", "eg-wrap", "eg-wrap", "eg-num", "eg-num", "eg-num", "eg-num", "eg-center", "eg-center", "eg-wrap", "eg-wrap", "eg-center", "eg-num", "eg-num", "eg-wrap", "eg-num", "eg-num", "eg-num", "eg-num", "eg-num"];
+                const gridOrder = [0, 1, 2, 3, 5, 10, 11, 12, 13, 14, 15, 20, 19, 27, 17, 16, 18, 8, 4, 6, 7, 9, 22, 23, 24, 25, 26];
+                const gridClasses = ["eg-center", "eg-center", "eg-address", "eg-center", "eg-center", "eg-num", "eg-center", "", "eg-wrap", "eg-wrap", "eg-num", "eg-num", "eg-num", "eg-num", "eg-center", "eg-center", "eg-wrap", "eg-wrap", "eg-center", "eg-num", "eg-num", "eg-wrap", "eg-num", "eg-num", "eg-num", "eg-num", "eg-num", "eg-num"];
                 tr.innerHTML = gridOrder.map(i=>`<td class="${gridClasses[i]}">${cells[i]}</td>`).join('');
                 tbody.appendChild(tr);
 
@@ -875,34 +875,6 @@
           }));
           refreshAdjustmentWorkspace();
         }
-        function parkingBasis(c){
-          const total=Number(c.total_price_ntd), area=Number(c.building_area);
-          if(!Number.isFinite(total)||!Number.isFinite(area)||total<=0||area<=0||![0,1].includes(c.parking_record_present))return null;
-          const effective=(key,original)=>{
-            const v=Number(c[original]), m=c['manual_parking_'+key];
-            if(c.parking_record_present===0)return (v===0&&m==null)?0:NaN;
-            if(Number.isFinite(v)&&v>0)return m==null?v:NaN;
-            return m!=null&&Number(m)>0?Number(m):NaN;
-          };
-          const p=effective('price','parking_total_price'), a=effective('area','parking_area');
-          return Number.isFinite(p)&&Number.isFinite(a)&&p<total&&a<area?(total-p)/(area-a):null;
-        }
-        function renderParkingInputs(root,comps){
-          const panel=document.createElement('section');panel.className='border rounded-xl p-4 space-y-3';
-          panel.innerHTML='<h4 class="font-bold">Parking information · Appraisal basis excluding parking</h4>';
-          comps.forEach(c=>{
-            const line=document.createElement('div');line.className='flex flex-wrap gap-3 items-center';
-            const title=document.createElement('strong');title.textContent='#'+c.rank;line.append(title);
-            for(const [key,field,label] of [['price','parking_total_price','Parking total price (NTD)'],['area','parking_area','Parking area (m²)']]){
-              const wrap=document.createElement('label');wrap.className='text-sm';wrap.append(document.createTextNode(label+' '));
-              const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.className='border rounded p-1 w-36';
-              const known=c.parking_record_present===0||Number(c[field])>0;
-              input.disabled=known;input.value=known?(c.parking_record_present===0?0:c[field]):(c['manual_parking_'+key]??'');
-              input.placeholder='Required';input.oninput=()=>{c['manual_parking_'+key]=input.value===''?null:Number(input.value);calculateAppraisal();};
-              wrap.append(input,document.createTextNode(known?(c.parking_record_present===0?' No parking':' MOI'):' Appraiser'));line.append(wrap);
-            }panel.append(line);
-          });root.append(panel);
-        }
         function selectedForAppraisal() {
             if(!latestRetrievalData?.top10_comparables) return [];
             return [...document.querySelectorAll('input[name="compCheckbox"]:checked')].map(e=>latestRetrievalData.top10_comparables[Number(e.value)]).filter(Boolean);
@@ -943,7 +915,7 @@
           if(comps.length!==3||rows.length!==3||comps.some(c=>c.comparable_id==null||!String(c.comparable_id).trim())||new Set(comps.map(c=>String(c.comparable_id))).size!==3)return false;
           let prices=[],weight=0;
           for(let i=0;i<3;i++){
-            const c=comps[i],a=rows[i],w=Number(a.weight),raw=parkingBasis(c)??NaN;
+            const c=comps[i],a=rows[i],w=Number(a.weight),raw=Number(c.raw_unit_price_m2);
             if(String(c.comparable_id)!==String(a.comparable_id)||!Number.isInteger(w)||w<0||w>100||!Number.isFinite(raw)||raw<=0)return false;
             const vals=ADJUSTMENT_GROUPS.flatMap(g=>g.items.map(([k])=>Number(a.items[k]??0)));
             if(vals.some(v=>!Number.isFinite(v)||v<=-100))return false;
@@ -977,7 +949,6 @@
             comps.forEach((c,i)=>{adjustmentState(c,i).weight=i===1?34:33;});
             window.__lastAppraisalSelection=currentSelection;
           }
-          renderParkingInputs(root,comps);
           for(const g of ADJUSTMENT_GROUPS){
             const box=document.createElement('section');box.className='border border-slate-200 rounded-xl overflow-hidden';
             box.innerHTML=`<div class="bg-slate-100 px-4 py-3 font-bold text-slate-800">${g.label}<span class="float-right text-xs font-normal text-slate-500">Manual adjustment · 100% = unchanged</span></div>`;
@@ -1004,14 +975,8 @@
         }
         function calculateAppraisal(){
           const comps=selectedForAppraisal();if(comps.length!==3)return;
-          const parkingReady=comps.every(c=>parkingBasis(c)!==null);
-          if(!parkingReady){
-            const summary=document.getElementById('appraisalSummary');summary.textContent='Complete valid parking price and area for all selected comparables.';summary.dataset.blocked='true';summary.dataset.weightsValid='false';
-            for(const id of ['valuationDetailBody','weightDetailBody','spreadDetail','weightStatus','article25Exceptions']){const el=document.getElementById(id);if(el)el.innerHTML='';}
-            return;
-          }
           let total=0,weight=0,blocked=false;const values=[],messages=[],checks=[];
-          comps.forEach((c,i)=>{const a=adjustmentState(c,i);const calc=appraisalPriceCalculation(parkingBasis(c),a.items,a.weight),gf=calc.gf;for(const g of ADJUSTMENT_GROUPS){const el=document.getElementById(`sub-${g.key}-${i}`);if(el)el.textContent=percent(gf[g.key]*100);}
+          comps.forEach((c,i)=>{const a=adjustmentState(c,i);const calc=appraisalPriceCalculation(c.raw_unit_price_m2,a.items,a.weight),gf=calc.gf;for(const g of ADJUSTMENT_GROUPS){const el=document.getElementById(`sub-${g.key}-${i}`);if(el)el.textContent=percent(gf[g.key]*100);}
             const val=calc.adjusted;values.push(val);total+=calc.contribution;weight+=Number(a.weight);
             const loc=ADJUSTMENT_GROUPS[2],prop=ADJUSTMENT_GROUPS[3];const over15=[loc,prop].some(g=>Math.abs(adjustmentNet(a,g))>15+1e-9||g.items.some(([k])=>Math.abs(Number(a.items[k]))>15+1e-9));
             const absTotal=ADJUSTMENT_GROUPS.reduce((n,g)=>n+g.items.reduce((z,[k])=>z+Math.abs(Number(a.items[k])),0),0);
@@ -1039,14 +1004,14 @@
           const high=Math.max(...values),low=Math.min(...values);const spread=(high+low)>0?(high-low)/((high+low)/2)*100:0;
           if(weight!==100)messages.push('Weights must total 100%.');if(spread>=20-1e-9)messages.push('Article 26: indicated-price spread >=20%.');if(blocked)messages.push('Article 25: adjustment exception requires approval and written rationale.');else if(checks.some(ch=>ch.over15||ch.over30))messages.push('Article 25: documented special-case exception.');
           const row=(label,vals)=>`<tr class="border-b"><td class="p-2">${label}</td>`+vals.map(v=>`<td class="p-2 text-right font-mono">${v}</td>`).join('')+'</tr>';
-          const detail=document.getElementById('valuationDetailBody');if(detail){let html=row('Unit price excluding parking (NTD/Ping)',comps.map(c=>money(parkingBasis(c))));for(const g of ADJUSTMENT_GROUPS)html+=row(g.label+' factor',checks.map(ch=>percent(ch.gf[g.key]*100)));html+=row('Indicated unit price (NTD/Ping)',values.map(money));detail.innerHTML=html;}
+          const detail=document.getElementById('valuationDetailBody');if(detail){let html=row('Original unit price (NTD/Ping)',comps.map(c=>money(Number(c.raw_unit_price_m2))));for(const g of ADJUSTMENT_GROUPS)html+=row(g.label+' factor',checks.map(ch=>percent(ch.gf[g.key]*100)));html+=row('Indicated unit price (NTD/Ping)',values.map(money));detail.innerHTML=html;}
           const spreadEl=document.getElementById('spreadDetail');if(spreadEl){if(spread>=20-1e-9){spreadEl.textContent=`Adjusted unit-price range: ${money(low)}–${money(high)} NTD/Ping · Spread ${spread.toFixed(2)}% · Review indicated-price dispersion (20% threshold).`;spreadEl.className='mt-3 text-sm p-3 rounded bg-rose-50 text-rose-800';spreadEl.classList.remove('hidden');}else{spreadEl.textContent='';spreadEl.classList.add('hidden');}}
-          const wb=document.getElementById('weightDetailBody');if(wb){wb.innerHTML=row('Total absolute adjustment',checks.map(ch=>percent(ch.absTotal)).concat(['—']))+row('Indicated unit price (NTD/Ping)',values.map(money).concat(['—']))+'<tr class="border-b"><td class="p-2">Appraiser weight (%)</td>'+comps.map((c,i)=>`<td class="p-2 text-right"><input type="number" min="0" max="100" step="1" data-weight="${i}" class="border rounded w-20 p-1 text-right" value="${adjustmentState(c,i).weight}"> %</td>`).join('')+`<td class="p-2 text-right font-semibold">${weight}%</td></tr>`+row('Weighted contribution (NTD/Ping)',comps.map((c,i)=>pingMoney(appraisalPriceCalculation(parkingBasis(c),adjustmentState(c,i).items,adjustmentState(c,i).weight).contribution)).concat([pingMoney(total)]));wb.querySelectorAll('[data-weight]').forEach(input=>{input.onchange=()=>{const i=Number(input.dataset.weight),v=Number(input.value);if(input.value!==''&&Number.isInteger(v)&&v>=0&&v<=100)adjustmentState(comps[i],i).weight=v;calculateAppraisal();};});}
+          const wb=document.getElementById('weightDetailBody');if(wb){wb.innerHTML=row('Total absolute adjustment',checks.map(ch=>percent(ch.absTotal)).concat(['—']))+row('Indicated unit price (NTD/Ping)',values.map(money).concat(['—']))+'<tr class="border-b"><td class="p-2">Appraiser weight (%)</td>'+comps.map((c,i)=>`<td class="p-2 text-right"><input type="number" min="0" max="100" step="1" data-weight="${i}" class="border rounded w-20 p-1 text-right" value="${adjustmentState(c,i).weight}"> %</td>`).join('')+`<td class="p-2 text-right font-semibold">${weight}%</td></tr>`+row('Weighted contribution (NTD/Ping)',comps.map((c,i)=>pingMoney(appraisalPriceCalculation(c.raw_unit_price_m2,adjustmentState(c,i).items,adjustmentState(c,i).weight).contribution)).concat([pingMoney(total)]));wb.querySelectorAll('[data-weight]').forEach(input=>{input.onchange=()=>{const i=Number(input.dataset.weight),v=Number(input.value);if(input.value!==''&&Number.isInteger(v)&&v>=0&&v<=100)adjustmentState(comps[i],i).weight=v;calculateAppraisal();};});}
           const ws=document.getElementById('weightStatus');if(ws){ws.textContent=`Total weights: ${weight}% ${weight===100?'— valid':'— must equal 100%'} · Comparative unit value: ${pingMoney(total)} NTD/Ping`;ws.className='mt-3 p-3 rounded text-sm '+(weight===100?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800');}
           const summary=document.getElementById('appraisalSummary');summary.innerHTML=`<div class="text-sm text-slate-600">Comparative Unit Value</div><div class="text-3xl font-black text-indigo-900">${pingMoney(total)} NTD/Ping</div><div class="text-sm mt-2">Total weight: ${weight}% | Spread: ${spread.toFixed(2)}% | ${esc(messages.join(' ')||'Regulatory screening passed.')}</div>`;summary.dataset.spread=spread;summary.dataset.blocked=blocked;summary.dataset.weightsValid=weight===100;
         }
         async function exportReviewedAppraisal(){
-          const comps=selectedForAppraisal();if(comps.length!==3)return alert('Select exactly 3 comparables.');if(comps.some(c=>parkingBasis(c)===null))return alert('Complete valid parking information first.');calculateAppraisal();const summary=document.getElementById('appraisalSummary');
+          const comps=selectedForAppraisal();if(comps.length!==3)return alert('Select exactly 3 comparables.');calculateAppraisal();const summary=document.getElementById('appraisalSummary');
           if(summary.dataset.blocked==='true')return alert('Article 25: approve the applicable special-case exception and enter a written rationale for each flagged comparable.');if(summary.dataset.weightsValid!=='true')return alert('Comparable weights must total 100%.');if(Number(summary.dataset.spread)>=20-1e-9)return alert('Article 26: price spread >=20%. Review and replace unsuitable comparable.');
           const rows=comps.map((c,i)=>{const a=adjustmentState(c,i);return {comparable_id:String(c.comparable_id),weight:a.weight,notes:a.notes,exception:a.exception,exception_reason:a.exception_reason,items:a.items,conditions:a.conditions,moi_transaction_quarter:a.moi?.transaction_quarter||'',moi_reference_quarter:a.moi?.reference_quarter||'',moi_factor:a.moi?.factor||null,sale:adjustmentNet(a,ADJUSTMENT_GROUPS[0]),time:adjustmentNet(a,ADJUSTMENT_GROUPS[1]),location:adjustmentNet(a,ADJUSTMENT_GROUPS[2]),property:adjustmentNet(a,ADJUSTMENT_GROUPS[3])};});
           if(!regulatoryDecision(comps,rows))return alert('Regulatory screening failed. Review comparable IDs, numerical inputs, weights and adjustments.');
