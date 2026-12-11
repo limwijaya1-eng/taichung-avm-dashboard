@@ -887,7 +887,13 @@
         function adjustmentNet(a,g){return (adjustmentFactor(a,g)-1)*100;}
         const esc=(v)=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const percent=(v)=>Number.isFinite(v)?Math.round(v)+'%':'—';
-        const money=(v)=>Number.isFinite(v)?Math.round(v*3.305785).toLocaleString():'—';
+        const money=(v)=>Number.isFinite(v)?Math.round(v*SQM_PER_PING).toLocaleString():'—';
+        const pingMoney=(v)=>Number.isFinite(v)?Math.round(v).toLocaleString():'—';
+        function appraisalPriceCalculation(raw,items,weight){
+          const gf={};let f=1;for(const g of ADJUSTMENT_GROUPS){gf[g.key]=adjustmentFactor({items},g);f*=gf[g.key];}
+          const adjusted=Number(raw)*f,base_ping=Number(raw)*SQM_PER_PING,adjusted_ping=adjusted*SQM_PER_PING;
+          return {gf,adjusted,base_ping,adjusted_ping,contribution:Math.round(adjusted_ping*Number(weight)/100)};
+        }
         function propertyEvidence(k,c){
           const num=(v)=>v===null||v===undefined||v===''?NaN:Number(v);
           const target=(id)=>num(document.getElementById(id)?.value);
@@ -935,8 +941,8 @@
         function calculateAppraisal(){
           const comps=selectedForAppraisal();if(comps.length!==3)return;
           let total=0,weight=0,blocked=false;const values=[],messages=[],checks=[];
-          comps.forEach((c,i)=>{const a=adjustmentState(c,i);let f=1;const gf={};for(const g of ADJUSTMENT_GROUPS){gf[g.key]=adjustmentFactor(a,g);f*=gf[g.key];const el=document.getElementById(`sub-${g.key}-${i}`);if(el)el.textContent=percent(gf[g.key]*100);}
-            const val=Number(c.raw_unit_price_m2)*f;values.push(val);total+=val*a.weight/100;weight+=Number(a.weight);
+          comps.forEach((c,i)=>{const a=adjustmentState(c,i);const calc=appraisalPriceCalculation(c.raw_unit_price_m2,a.items,a.weight),gf=calc.gf;for(const g of ADJUSTMENT_GROUPS){const el=document.getElementById(`sub-${g.key}-${i}`);if(el)el.textContent=percent(gf[g.key]*100);}
+            const val=calc.adjusted;values.push(val);total+=calc.contribution;weight+=Number(a.weight);
             const loc=ADJUSTMENT_GROUPS[2],prop=ADJUSTMENT_GROUPS[3];const over15=[loc,prop].some(g=>Math.abs(adjustmentNet(a,g))>15||g.items.some(([k])=>Math.abs(Number(a.items[k]))>15));
             const absTotal=ADJUSTMENT_GROUPS.reduce((n,g)=>n+g.items.reduce((z,[k])=>z+Math.abs(Number(a.items[k])),0),0);
             const invalid=ADJUSTMENT_GROUPS.some(g=>g.items.some(([k])=>!Number.isFinite(Number(a.items[k]))||Number(a.items[k])<=-100));
@@ -965,9 +971,9 @@
           const row=(label,vals)=>`<tr class="border-b"><td class="p-2">${label}</td>`+vals.map(v=>`<td class="p-2 text-right font-mono">${v}</td>`).join('')+'</tr>';
           const detail=document.getElementById('valuationDetailBody');if(detail){let html=row('Original unit price (NTD/Ping)',comps.map(c=>money(Number(c.raw_unit_price_m2))));for(const g of ADJUSTMENT_GROUPS)html+=row(g.label+' factor',checks.map(ch=>percent(ch.gf[g.key]*100)));html+=row('Indicated unit price (NTD/Ping)',values.map(money));detail.innerHTML=html;}
           const spreadEl=document.getElementById('spreadDetail');if(spreadEl){if(spread>20){spreadEl.textContent=`Adjusted unit-price range: ${money(low)}–${money(high)} NTD/Ping · Spread ${Math.round(spread)}% · Review indicated-price dispersion (20% threshold).`;spreadEl.className='mt-3 text-sm p-3 rounded bg-rose-50 text-rose-800';spreadEl.classList.remove('hidden');}else{spreadEl.textContent='';spreadEl.classList.add('hidden');}}
-          const wb=document.getElementById('weightDetailBody');if(wb){wb.innerHTML=row('Total absolute adjustment',checks.map(ch=>percent(ch.absTotal)).concat(['—']))+row('Indicated unit price (NTD/Ping)',values.map(money).concat(['—']))+'<tr class="border-b"><td class="p-2">Appraiser weight (%)</td>'+comps.map((c,i)=>`<td class="p-2 text-right"><input type="number" min="0" max="100" step="1" data-weight="${i}" class="border rounded w-20 p-1 text-right" value="${adjustmentState(c,i).weight}"> %</td>`).join('')+`<td class="p-2 text-right font-semibold">${weight}%</td></tr>`+row('Weighted contribution (NTD/Ping)',values.map((v,i)=>money(v*adjustmentState(comps[i],i).weight/100)).concat([money(total)]));wb.querySelectorAll('[data-weight]').forEach(input=>{input.onchange=()=>{const i=Number(input.dataset.weight),v=Number(input.value);if(input.value!==''&&Number.isInteger(v)&&v>=0&&v<=100)adjustmentState(comps[i],i).weight=v;calculateAppraisal();};});}
-          const ws=document.getElementById('weightStatus');if(ws){ws.textContent=`Total weights: ${weight}% ${weight===100?'— valid':'— must equal 100%'} · Comparative unit value: ${money(total)} NTD/Ping`;ws.className='mt-3 p-3 rounded text-sm '+(weight===100?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800');}
-          const summary=document.getElementById('appraisalSummary');summary.innerHTML=`<div class="text-sm text-slate-600">Comparative Unit Value</div><div class="text-3xl font-black text-indigo-900">${money(total)} NTD/Ping</div><div class="text-sm mt-2">Total weight: ${weight}% | Spread: ${spread.toFixed(2)}% | ${esc(messages.join(' ')||'Regulatory screening passed.')}</div>`;summary.dataset.spread=spread;summary.dataset.blocked=blocked;summary.dataset.weightsValid=weight===100;
+          const wb=document.getElementById('weightDetailBody');if(wb){wb.innerHTML=row('Total absolute adjustment',checks.map(ch=>percent(ch.absTotal)).concat(['—']))+row('Indicated unit price (NTD/Ping)',values.map(money).concat(['—']))+'<tr class="border-b"><td class="p-2">Appraiser weight (%)</td>'+comps.map((c,i)=>`<td class="p-2 text-right"><input type="number" min="0" max="100" step="1" data-weight="${i}" class="border rounded w-20 p-1 text-right" value="${adjustmentState(c,i).weight}"> %</td>`).join('')+`<td class="p-2 text-right font-semibold">${weight}%</td></tr>`+row('Weighted contribution (NTD/Ping)',comps.map((c,i)=>pingMoney(appraisalPriceCalculation(c.raw_unit_price_m2,adjustmentState(c,i).items,adjustmentState(c,i).weight).contribution)).concat([pingMoney(total)]));wb.querySelectorAll('[data-weight]').forEach(input=>{input.onchange=()=>{const i=Number(input.dataset.weight),v=Number(input.value);if(input.value!==''&&Number.isInteger(v)&&v>=0&&v<=100)adjustmentState(comps[i],i).weight=v;calculateAppraisal();};});}
+          const ws=document.getElementById('weightStatus');if(ws){ws.textContent=`Total weights: ${weight}% ${weight===100?'— valid':'— must equal 100%'} · Comparative unit value: ${pingMoney(total)} NTD/Ping`;ws.className='mt-3 p-3 rounded text-sm '+(weight===100?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800');}
+          const summary=document.getElementById('appraisalSummary');summary.innerHTML=`<div class="text-sm text-slate-600">Comparative Unit Value</div><div class="text-3xl font-black text-indigo-900">${pingMoney(total)} NTD/Ping</div><div class="text-sm mt-2">Total weight: ${weight}% | Spread: ${spread.toFixed(2)}% | ${esc(messages.join(' ')||'Regulatory screening passed.')}</div>`;summary.dataset.spread=spread;summary.dataset.blocked=blocked;summary.dataset.weightsValid=weight===100;
         }
         async function exportReviewedAppraisal(){
           const comps=selectedForAppraisal();if(comps.length!==3)return alert('Select exactly 3 comparables.');calculateAppraisal();const summary=document.getElementById('appraisalSummary');
