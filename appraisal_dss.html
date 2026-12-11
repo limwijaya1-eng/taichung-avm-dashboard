@@ -791,6 +791,23 @@
             document.getElementById('lcm_zone').addEventListener('change',e=>{subjectWasEdited=true;targetZoningData.zoning_type=e.target.value.replace(/^(?:NONURBAN|URBAN)::/,'');document.getElementById('zoning_status').textContent='Source: Manual selection';targetZoningData.bcr_far=e.target.value===e.target.dataset.gis?(targetZoningData.spatial_bcr_far||''):'';});
             subjectFields.forEach(id => document.getElementById(id)?.addEventListener('input', () => { subjectWasEdited = true; }));
         });
+        // Preserve the exact historical model category, including categories
+        // not present in the static dropdown. Never infer a missing category.
+        function syncHistoricalParkingType(value) {
+            const select = document.getElementById('parking_type');
+            const raw = value == null ? '' : String(value);
+            const normalize = v => String(v).normalize('NFKC').trim();
+            if (!normalize(raw)) { select.value = ''; return; }
+            let option = Array.from(select.options).find(o => o.value === raw);
+            if (!option) {
+                const equivalent = Array.from(select.options).find(o =>
+                    o.value && normalize(o.value) === normalize(raw));
+                // Keep the exact backend category as the submitted value.
+                option = new Option(equivalent ? equivalent.text : normalize(raw), raw);
+                select.add(option);
+            }
+            select.value = option.value;
+        }
         function syncHistoricalSubject(m) {
             if (subjectWasEdited) return;
             const numericFloor = (v) => {
@@ -829,7 +846,7 @@
             if(main.includes('住')) document.getElementById('main_use').value='Residential';
             else if(main.includes('商')) document.getElementById('main_use').value='Commercial';
             document.getElementById('main_area').value=m.main_building_area_sqm ?? '';
-            document.getElementById('parking_type').value=m.parking_type || '';
+            syncHistoricalParkingType(m.parking_type);
             refreshSubjectPing();
             const mat=document.getElementById('material'); if(m.building_material){if(![...mat.options].some(o=>o.value===m.building_material))mat.add(new Option(m.building_material_raw||m.building_material,m.building_material));mat.value=m.building_material;}
             refreshSubjectBuildingAge();
