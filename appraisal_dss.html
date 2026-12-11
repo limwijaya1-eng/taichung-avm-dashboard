@@ -475,7 +475,7 @@
         window.addEventListener('DOMContentLoaded', async () => {
             const todayStr = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Taipei"});
             document.getElementById('valuationDate').value = new URLSearchParams(window.location.search).get('valuation_date') || todayStr;
-            document.getElementById('valuationDate').addEventListener('change',()=>{for(const key of Object.keys(moiTimeCache))delete moiTimeCache[key];if(latestRetrievalData)loadMoiTimeForSelected();if(!subjectWasEdited)refreshSubjectBuildingAge();});
+            document.getElementById('valuationDate').addEventListener('change',()=>{for(const key of Object.keys(moiTimeCache))delete moiTimeCache[key];if(latestRetrievalData)loadMoiTimeForSelected();if(!subjectWasEdited){const u=new URL(location.href);u.searchParams.set('valuation_date',document.getElementById('valuationDate').value);location.href=u.toString();}else{refreshZoningOptions();}});
 
             const params = new URLSearchParams(window.location.search);
             const address = params.get('address') || "惠來里惠民路７１號";
@@ -505,7 +505,7 @@
                 profileStatus.style.color = failed ? '#b91c1c' : '#475569';
             };
             showProfileStatus('Loading subject property data…');
-            const profileUrl = `${API_BASE_URL}/api/v1/appraisal/subject-profile?address=${encodeURIComponent(address)}&lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`;
+            const profileUrl = `${API_BASE_URL}/api/v1/appraisal/subject-profile?address=${encodeURIComponent(address)}&lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&district=${encodeURIComponent(district)}&valuation_date=${encodeURIComponent(document.getElementById('valuationDate').value)}`;
             try {
                 const resp = await fetch(profileUrl, {
                     method:'GET', mode:'cors', cache:'no-store',
@@ -641,7 +641,7 @@
         async function refreshZoningOptions(){
           const token=++zoningRequest, el=document.getElementById('lcm_zone'), status=document.getElementById('zoning_status');
           el.disabled=true; el.dataset.ready='0'; status.textContent='Loading zoning categories…';
-          const q=new URLSearchParams({district:document.getElementById('targetDistrict').value.trim(),building_type:document.getElementById('bldg_type').value,lat:document.getElementById('targetLat').value,lng:document.getElementById('targetLng').value,address:document.getElementById('targetAddress').value.trim()});
+          const q=new URLSearchParams({district:document.getElementById('targetDistrict').value.trim(),building_type:document.getElementById('bldg_type').value,lat:document.getElementById('targetLat').value,lng:document.getElementById('targetLng').value,address:document.getElementById('targetAddress').value.trim(),valuation_date:document.getElementById('valuationDate').value});
           if(!q.get('building_type')){status.textContent='Select Building Type first.'; return;}
           try {
             const resp=await fetch(`${API_BASE_URL}/api/v1/appraisal/zoning-options?${q}`,{headers:{'ngrok-skip-browser-warning':'true'}});
@@ -789,7 +789,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('bldg_type').addEventListener('change',()=>refreshZoningOptions());
             document.getElementById('lcm_zone').addEventListener('change',e=>{subjectWasEdited=true;targetZoningData.zoning_type=e.target.value;targetZoningData.bcr_far=e.target.value===e.target.dataset.gis?(targetZoningData.spatial_bcr_far||''):'';});
-            subjectFields.forEach(id => document.getElementById(id)?.addEventListener('input', () => { if (historicalSubjectSignature) subjectWasEdited = true; }));
+            subjectFields.forEach(id => document.getElementById(id)?.addEventListener('input', () => { subjectWasEdited = true; }));
         });
         function syncHistoricalSubject(m) {
             if (subjectWasEdited) return;
