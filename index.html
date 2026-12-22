@@ -72,6 +72,7 @@
                     <span id="resCoords" class="text-[15px] text-slate-700 font-mono font-semibold">Lat: -, Lng: -</span>
                 </div>
                 <p id="resAddress" class="text-lg md:text-xl font-black text-black leading-snug">請點擊地圖或搜尋地址</p>
+                <p id="resAddressMatchNote" hidden class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-sm text-amber-900 whitespace-pre-line" role="status"></p>
                 <div class="grid grid-cols-2 gap-3 mt-3 pt-2.5 border-t border-slate-100 text-sm">
                     <div><span class="text-slate-600 block text-[14px] font-medium">行政區</span><span id="resDistrict" class="font-bold text-blue-900 text-base md:text-lg">-</span></div>
                     <div><span class="text-slate-600 block text-[14px] font-medium">圖資分區 (SHP)</span><span id="resZoningType" class="font-bold text-purple-900 text-base md:text-lg">-</span></div>
@@ -272,7 +273,7 @@
                 <h2 id="addressCandidateTitle" class="text-lg font-bold text-slate-900">選擇完整門牌 / Select Property Address</h2>
                 <button type="submit" value="cancel" aria-label="取消" class="text-2xl leading-none text-slate-500 hover:text-slate-900 cursor-pointer">×</button>
             </div>
-            <p class="text-sm text-slate-600">請選擇正確的樓層及門牌，再繼續查詢。</p>
+            <p id="addressCandidateMessage" class="text-sm text-slate-600">請選擇正確的樓層及門牌，再繼續查詢。</p>
             <p id="addressCandidateQuery" class="text-sm font-semibold bg-slate-100 rounded-lg p-2.5 break-all"></p>
             <label for="addressCandidateFilter" class="text-sm font-medium">篩選樓層或門牌 / Filter</label>
             <input id="addressCandidateFilter" type="search" autocomplete="off" placeholder="例如：九樓、9樓、樓之1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -297,6 +298,8 @@
 
         // Variabel penampung posisi koordinat & alamat aktif
         let currentActiveAddress = "";
+        let currentDssAddress = "";
+        let currentAddressMatchLevel = "exact";
         let currentActiveDistrict = "西屯區";
         let currentActiveLat = 24.1793;
         let currentActiveLng = 120.6499;
@@ -369,14 +372,23 @@
                 });
         }
 
-        function chooseAddressCandidate(query, candidates) {
+        function chooseAddressCandidate(query, candidates, buildingOnly = false) {
             const dialog = document.getElementById('addressCandidateDialog');
             const filter = document.getElementById('addressCandidateFilter');
             const list = document.getElementById('addressCandidateList');
             const count = document.getElementById('addressCandidateCount');
             const confirm = document.getElementById('addressCandidateConfirm');
-            let selected = null;
+            // A sole building option may be preselected, but confirmation is mandatory.
+            let selected = buildingOnly && candidates.length === 1 ? candidates[0] : null;
             dialog.returnValue = '';
+            document.getElementById('addressCandidateTitle').textContent = buildingOnly
+                ? 'Exact address not found (查無完整門牌地址)'
+                : '選擇完整門牌 / Select Property Address';
+            document.getElementById('addressCandidateMessage').textContent = buildingOnly
+                ? 'Registered building address available; the requested floor or unit is not verified. Use the building location for zoning and keep the original subject address in DSS. (已找到建物門牌地址，但無法確認指定樓層或戶別。使用建物位置查詢分區，並在 DSS 保留原勘估標的地址。)'
+                : '請選擇正確的樓層及門牌，再繼續查詢。';
+            confirm.textContent = buildingOnly ? 'Use building address (使用建物地址)' : '確認地址 / Confirm';
+            filter.placeholder = buildingOnly ? 'Filter building addresses (篩選建物門牌)' : '例如：九樓、9樓、樓之1';
             document.getElementById('addressCandidateQuery').textContent = query;
             filter.value = '';
             const preventFilterSubmit = event => {
@@ -455,20 +467,35 @@
                 const result = await fetchAddressData('address-candidates', {
                     query_address: query, match_mode: matchMode
                 });
-                const candidates = Array.isArray(result.candidates) ? result.candidates : [];
+                let candidates = Array.isArray(result.candidates) ? result.candidates : [];
+                // Only a failed exact lookup (404) with no eligible unit candidates
+                // may offer a standalone, registered building address.
+                let buildingOnly = false;
+                if (error.status === 404 && !candidates.length) {
+                    const buildingResult = await fetchAddressData('address-candidates', {
+                        query_address: query, match_mode: 'building'
+                    });
+                    candidates = Array.isArray(buildingResult.candidates) ? buildingResult.candidates : [];
+                    buildingOnly = candidates.length > 0;
+                }
                 // One ambiguous exact address may indicate conflicting GIS records,
                 // not different selectable addresses. Preserve the original error.
                 if (!candidates.length || (matchMode === 'exact' && candidates.length === 1)) {
                     throw error;
                 }
-                const selected = await chooseAddressCandidate(query, candidates);
+                const selected = await chooseAddressCandidate(query, candidates, buildingOnly);
                 if (!selected) return null;
-                // Always revalidate the selected complete address through geocode.
+                // Always revalidate the selected registered address through geocode.
                 // No candidate coordinates or property data are accepted directly.
                 const data = await fetchAddressData('geocode', {
                     query_address: selected.query_address
                 });
-                return { data, input: selected.query_address };
+                return {
+                    data,
+                    input: selected.query_address,
+                    matchLevel: buildingOnly ? 'building' : 'exact',
+                    requestedAddress: buildingOnly ? query : null
+                };
             }
         }
 
@@ -482,17 +509,38 @@
             }
             if (!data.full_address) throw new Error('Missing resolved address (缺少已確認的門牌地址).');
             currentActiveAddress = data.full_address;
+            currentAddressMatchLevel = result.matchLevel === 'building' ? 'building' : 'exact';
+            // Building coordinates do not identify a particular floor or unit.
+            // The original request remains the subject identity in the DSS.
+            currentDssAddress = currentAddressMatchLevel === 'building'
+                ? result.requestedAddress : data.full_address;
             currentActiveDistrict = data.district || '';
             currentActiveLat = lat;
             currentActiveLng = lng;
             currentResolvedInput = result.input;
             document.getElementById('addressInput').value = result.input;
             updateDashboardUI(data);
+            if (currentAddressMatchLevel === 'building') {
+                const note = document.getElementById('resAddressMatchNote');
+                note.textContent = 'Building-level location only (僅確認建物位置).\nRequested subject address (原勘估標的地址): ' +
+                    currentDssAddress + '\nFloor or unit not verified (樓層或戶別尚未確認).';
+                note.hidden = false;
+            }
             updateMapMarker(lat, lng, data.full_address);
         }
 
         function openResolvedDss() {
-            const targetUrl = `appraisal_dss.html?address=${encodeURIComponent(currentActiveAddress)}&district=${encodeURIComponent(currentActiveDistrict)}&lat=${currentActiveLat}&lng=${currentActiveLng}`;
+            const params = new URLSearchParams({
+                address: currentDssAddress || currentActiveAddress,
+                district: currentActiveDistrict,
+                lat: String(currentActiveLat),
+                lng: String(currentActiveLng)
+            });
+            if (currentAddressMatchLevel === 'building') {
+                params.set('address_match_level', 'building');
+                params.set('geocode_address', currentActiveAddress);
+            }
+            const targetUrl = `appraisal_dss.html?${params}`;
             if (!window.open(targetUrl, '_blank')) {
                 alert('Unable to open DSS; allow pop-up windows and try again (無法開啟 DSS 視窗，請允許彈出視窗後再試).');
             }
@@ -544,6 +592,8 @@
             const requestId = ++locationRequestId;
             currentResolvedInput = null;
             currentActiveAddress = '';
+            currentDssAddress = '';
+            currentAddressMatchLevel = 'exact';
             const lat = e.latlng.lat; const lng = e.latlng.lng;
             updateMapMarker(lat, lng, `Query Point`);
             try {
@@ -705,6 +755,9 @@
         }
 
         function updateDashboardUI(data) {
+            const matchNote = document.getElementById('resAddressMatchNote');
+            matchNote.hidden = true;
+            matchNote.textContent = '';
             safeSetText('resAddress', def_clean(data.full_address));
             safeSetText('resCoords', `Lat: ${data.wgs84_latitude}, Lng: ${data.wgs84_longitude}`);
             safeSetText('resDistrict', def_clean(data.district));
