@@ -15,6 +15,20 @@
         #map { height: 42vh; }
         @media (min-width: 768px) { #map { height: calc(100vh - 130px); } }
         #modalImg { transition: width 0.2s ease-out; max-width: none; max-height: none; }
+
+        #addressCandidateDialog {
+            position: fixed; inset: 0; margin: auto;
+            width: min(680px, calc(100vw - 24px));
+            max-height: 90vh; padding: 0; border: 1px solid #cbd5e1;
+            border-radius: 14px; background: white; color: #1e293b;
+            box-shadow: 0 20px 55px #0f172a55;
+        }
+        #addressCandidateDialog::backdrop { background: #0f172a99; }
+        #addressCandidateList { max-height: min(42vh, 360px); overflow-y: auto; }
+        #addressCandidateList label { cursor: pointer; overflow-wrap: anywhere; }
+        #addressCandidateList label:has(input:checked) { background: #eff6ff; }
+        #addressCandidateDialog button:disabled,
+        #addressSearchBtn:disabled, #addressDssBtn:disabled { opacity: .55; cursor: not-allowed; }
     </style>
 </head>
 <body class="bg-slate-100 h-screen flex flex-col relative text-slate-800">
@@ -28,10 +42,10 @@
         <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
             <div class="flex items-center gap-2 bg-white p-1.5 rounded-lg shadow-inner text-gray-800 w-full sm:w-72">
                 <input type="text" id="addressInput" placeholder="輸入查詢門牌 (例: 惠民路71號 或 東昇路423號)" class="px-3 py-1 text-sm md:text-base w-full focus:outline-none">
-                <button onclick="searchAddress()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-sm font-semibold rounded-md transition cursor-pointer">Search</button>
+                <button id="addressSearchBtn" onclick="searchAddress()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-sm font-semibold rounded-md transition cursor-pointer">Search</button>
             </div>
             <!-- TOMBOL MENUJU LAYAR BARU APPRAISAL DSS (TOP-10 COMPARABLES) -->
-            <button onclick="goToDssPage()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-lg text-sm font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm cursor-pointer">
+            <button id="addressDssBtn" onclick="goToDssPage()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-lg text-sm font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm cursor-pointer">
                 🏛️ 估價比準 (DSS)
             </button>
             <a href="admin.html" class="bg-slate-700 hover:bg-slate-600 text-white px-3.5 py-2 rounded-lg text-sm font-bold transition flex items-center gap-1 shrink-0 shadow-sm">
@@ -74,11 +88,11 @@
                     </h2>
                     <div class="grid grid-cols-2 gap-3 text-sm">
                         <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                            <span class="text-slate-600 block text-[14px] font-medium">都市計畫區</span>
+                            <span class="text-slate-600 block text-[14px] font-medium">計畫區名稱</span>
                             <span id="f_plan_district" class="font-bold text-black mt-1 block text-base leading-relaxed">-</span>
                         </div>
                         <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                            <span class="text-slate-600 block text-[14px] font-medium">細部計畫區</span>
+                            <span class="text-slate-600 block text-[14px] font-medium">計畫案名稱</span>
                             <span id="f_plan_case" class="font-bold text-black mt-1 block text-base leading-relaxed">-</span>
                         </div>
                         <div class="bg-purple-50/80 p-3 rounded-lg border border-purple-300 shadow-2xs">
@@ -118,7 +132,6 @@
                         <div id="box_bcr" class="bg-emerald-50/80 p-3 rounded-lg border border-emerald-200"></div>
                         <div id="box_far_base" class="bg-amber-50/80 p-3 rounded-lg border border-amber-200"></div>
                         <div id="box_far_max" class="bg-white p-3 rounded-lg border border-slate-200 col-span-2"></div>
-                        <div id="box_other_regulations" class="bg-white p-3 rounded-lg border border-slate-200 col-span-2"></div>
                         <div id="box_height" class="bg-white p-3 rounded-lg border border-slate-200"></div>
                         <div id="box_excavation" class="bg-white p-3 rounded-lg border border-slate-200"></div>
                         <div id="box_min_site" class="bg-white p-3 rounded-lg border border-slate-200 col-span-2"></div>
@@ -203,7 +216,7 @@
                     </h2>
                     <div class="bg-white border border-indigo-100 p-3.5 rounded-lg flex items-center justify-between text-sm">
                         <div id="pdfActionArea" class="w-full">
-                            <span class="text-slate-400 italic font-mono text-sm">Data Not Available</span>
+                            <span class="text-slate-400 italic font-mono text-sm">尚未關聯 PDF 檔案</span>
                         </div>
                     </div>
                 </section>
@@ -251,6 +264,27 @@
         </div>
     </div>
 
+
+    <!-- Address selection: only shown when a complete exact match is unavailable. -->
+    <dialog id="addressCandidateDialog" aria-labelledby="addressCandidateTitle">
+        <form method="dialog" class="flex flex-col gap-3 p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="addressCandidateTitle" class="text-lg font-bold text-slate-900">選擇完整門牌 / Select Property Address</h2>
+                <button type="submit" value="cancel" aria-label="取消" class="text-2xl leading-none text-slate-500 hover:text-slate-900 cursor-pointer">×</button>
+            </div>
+            <p class="text-sm text-slate-600">請選擇正確的樓層及門牌，再繼續查詢。</p>
+            <p id="addressCandidateQuery" class="text-sm font-semibold bg-slate-100 rounded-lg p-2.5 break-all"></p>
+            <label for="addressCandidateFilter" class="text-sm font-medium">篩選樓層或門牌 / Filter</label>
+            <input id="addressCandidateFilter" type="search" autocomplete="off" placeholder="例如：九樓、9樓、樓之1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p id="addressCandidateCount" aria-live="polite" class="text-sm text-slate-600"></p>
+            <div id="addressCandidateList" class="border border-slate-200 rounded-lg divide-y divide-slate-100" role="group" aria-label="候選門牌地址"></div>
+            <div class="flex justify-end gap-2">
+                <button type="submit" value="cancel" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold cursor-pointer">取消 / Cancel</button>
+                <button id="addressCandidateConfirm" type="submit" value="confirm" disabled class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold cursor-pointer">確認地址 / Confirm</button>
+            </div>
+        </form>
+    </dialog>
+
     <script>
         const API_BASE_URL = "https://evacuee-subzero-annuity.ngrok-free.dev";
         const map = L.map('map', { tap: !L.Browser.mobile, dragging: !L.Browser.mobile || L.Browser.retina }).setView([24.1793, 120.6499], 14);
@@ -267,73 +301,231 @@
         let currentActiveLat = 24.1793;
         let currentActiveLng = 120.6499;
 
-        // Navigasi ke Layar Baru Appraisal DSS (Top-10 Comparables)
-        async function goToDssPage() {
-            const typed = document.getElementById('addressInput').value.trim();
-            const addr = typed || currentActiveAddress;
-            if (!addr || addr.startsWith('座標查詢點')) {
-                alert('請先搜尋有效的門牌地址，再開啟 DSS。');
-                return;
-            }
-            let district = currentActiveDistrict;
-            let lat = currentActiveLat;
-            let lng = currentActiveLng;
-            let resolvedAddress = currentActiveAddress;
-            // Only this DSS navigation function is changed. Never forward stale map coordinates.
-            if (!currentActiveAddress || typed && typed !== currentActiveAddress) {
-                try {
-                    const response = await fetch(`${API_BASE_URL}/api/v1/geocode?query_address=${encodeURIComponent(addr)}`, {
-                        headers: { 'ngrok-skip-browser-warning': 'true' }
-                    });
-                    if (!response.ok) throw new Error('Address lookup failed');
-                    const data = await response.json();
-                    lat = Number(data.wgs84_latitude);
-                    lng = Number(data.wgs84_longitude);
-                    if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('Missing valid coordinates');
-                    resolvedAddress = data.full_address || addr;
-                    district = data.district || '';
-                } catch (error) {
-                    alert('Cannot open DSS: ' + error.message);
-                    return;
-                }
-            }
-            const targetUrl = `appraisal_dss.html?address=${encodeURIComponent(resolvedAddress)}&district=${encodeURIComponent(district)}&lat=${lat}&lng=${lng}`;
-            window.open(targetUrl, '_blank');
+        let currentResolvedInput = null;
+        let addressLookupBusy = false;
+        let locationRequestId = 0;
+
+        function setAddressLookupBusy(busy) {
+            addressLookupBusy = busy;
+            document.getElementById('addressInput').disabled = busy;
+            const searchBtn = document.getElementById('addressSearchBtn');
+            searchBtn.disabled = busy;
+            searchBtn.textContent = busy ? 'Searching…' : 'Search';
+            document.getElementById('addressDssBtn').disabled = busy;
         }
 
-        // Alias penahan kompatibilitas jika masih ada pemanggilan goToAvmPage
+        async function fetchAddressData(path, params) {
+            const response = await fetch(`${API_BASE_URL}/api/v1/${path}?${new URLSearchParams(params)}`, {
+                headers: { 'ngrok-skip-browser-warning': 'true' }
+            });
+            let data = null;
+            try { data = await response.json(); } catch (_) {}
+            if (!response.ok) {
+                const detail = data && data.detail;
+                const message = typeof detail === 'string' ? detail :
+                    detail ? JSON.stringify(detail) : (response.statusText || 'Request failed');
+                const error = new Error(`HTTP ${response.status}: ${message}`);
+                error.status = response.status;
+                throw error;
+            }
+            if (!data || typeof data !== 'object') {
+                throw new Error('Invalid response from address API.');
+            }
+            return data;
+        }
+
+        function normalizeCandidateFilter(value) {
+            const digits = '零一二三四五六七八九';
+            return value.normalize('NFKC').replace(/\s+/g, '').replace(/台/g, '臺')
+                .replace(/([0-9]{1,2})(?:[Ff]|樓)/g, (match, raw) => {
+                    const n = Number(raw);
+                    const floor = n < 10 ? digits[n] :
+                        (n < 20 ? '十' : digits[Math.floor(n / 10)] + '十') +
+                        (n % 10 ? digits[n % 10] : '');
+                    return floor + '樓';
+                });
+        }
+
+        function chooseAddressCandidate(query, candidates) {
+            const dialog = document.getElementById('addressCandidateDialog');
+            const filter = document.getElementById('addressCandidateFilter');
+            const list = document.getElementById('addressCandidateList');
+            const count = document.getElementById('addressCandidateCount');
+            const confirm = document.getElementById('addressCandidateConfirm');
+            let selected = null;
+            dialog.returnValue = '';
+            document.getElementById('addressCandidateQuery').textContent = query;
+            filter.value = '';
+            const preventFilterSubmit = event => {
+                if (event.key === 'Enter') event.preventDefault();
+            };
+
+            function renderCandidates() {
+                const term = normalizeCandidateFilter(filter.value);
+                const filtered = candidates.filter(candidate => {
+                    const address = normalizeCandidateFilter(candidate.full_address);
+                    if (/^(?:地下|地上)?[零〇一二三四五六七八九十百兩0-9]+樓$/.test(term)) {
+                        return address.endsWith('號' + term) || address.includes('號' + term + '之');
+                    }
+                    if (/^(?:(?:地下|地上)?[零〇一二三四五六七八九十百兩0-9]+)?樓之[0-9]+$/.test(term)) {
+                        return term.startsWith('樓') ? address.endsWith(term) : address.endsWith('號' + term);
+                    }
+                    return address.includes(term);
+                });
+                if (selected && !filtered.includes(selected)) selected = null;
+                list.replaceChildren();
+                count.textContent = `${filtered.length} / ${candidates.length} 筆候選門牌`;
+                if (!filtered.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'p-3 text-sm text-slate-500';
+                    empty.textContent = '沒有符合篩選條件的門牌。';
+                    list.append(empty);
+                }
+                const fragment = document.createDocumentFragment();
+                for (const candidate of filtered) {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-start gap-2.5 p-3 text-sm hover:bg-slate-50';
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'addressCandidate';
+                    radio.className = 'mt-0.5 shrink-0 accent-blue-600';
+                    radio.checked = candidate === selected;
+                    radio.addEventListener('change', () => {
+                        selected = candidate;
+                        confirm.disabled = false;
+                    });
+                    const address = document.createElement('span');
+                    address.textContent = candidate.full_address;
+                    label.append(radio, address);
+                    fragment.append(label);
+                }
+                list.append(fragment);
+                list.scrollTop = 0;
+                confirm.disabled = !selected;
+            }
+
+            return new Promise(resolve => {
+                filter.addEventListener('input', renderCandidates);
+                filter.addEventListener('keydown', preventFilterSubmit);
+                dialog.addEventListener('close', () => {
+                    filter.removeEventListener('input', renderCandidates);
+                    filter.removeEventListener('keydown', preventFilterSubmit);
+                    const result = dialog.returnValue === 'confirm' ? selected : null;
+                    list.replaceChildren();
+                    resolve(result);
+                }, { once: true });
+                renderCandidates();
+                dialog.showModal();
+                filter.focus();
+            });
+        }
+
+        // Both Search and direct DSS navigation use the same exact-first flow.
+        async function resolveAddress(query) {
+            try {
+                const data = await fetchAddressData('geocode', { query_address: query });
+                return { data, input: query };
+            } catch (error) {
+                // Do not mask coordinate, server or zoning-processing failures.
+                if (error.status !== 404 && error.status !== 409) throw error;
+                const matchMode = error.status === 409 ? 'exact' : 'partial';
+                const result = await fetchAddressData('address-candidates', {
+                    query_address: query, match_mode: matchMode
+                });
+                const candidates = Array.isArray(result.candidates) ? result.candidates : [];
+                // One ambiguous exact address may indicate conflicting GIS records,
+                // not different selectable addresses. Preserve the original error.
+                if (!candidates.length || (matchMode === 'exact' && candidates.length === 1)) {
+                    throw error;
+                }
+                const selected = await chooseAddressCandidate(query, candidates);
+                if (!selected) return null;
+                // Always revalidate the selected complete address through geocode.
+                // No candidate coordinates or property data are accepted directly.
+                const data = await fetchAddressData('geocode', {
+                    query_address: selected.query_address
+                });
+                return { data, input: selected.query_address };
+            }
+        }
+
+        function applyResolvedAddress(result) {
+            const data = result.data;
+            const lat = Number(data.wgs84_latitude);
+            const lng = Number(data.wgs84_longitude);
+            if (data.wgs84_latitude == null || data.wgs84_longitude == null ||
+                !Number.isFinite(lat) || !Number.isFinite(lng)) {
+                throw new Error('Missing valid coordinates.');
+            }
+            if (!data.full_address) throw new Error('Missing resolved address.');
+            currentActiveAddress = data.full_address;
+            currentActiveDistrict = data.district || '';
+            currentActiveLat = lat;
+            currentActiveLng = lng;
+            currentResolvedInput = result.input;
+            document.getElementById('addressInput').value = result.input;
+            updateDashboardUI(data);
+            updateMapMarker(lat, lng, data.full_address);
+        }
+
+        function openResolvedDss() {
+            const targetUrl = `appraisal_dss.html?address=${encodeURIComponent(currentActiveAddress)}&district=${encodeURIComponent(currentActiveDistrict)}&lat=${currentActiveLat}&lng=${currentActiveLng}`;
+            if (!window.open(targetUrl, '_blank')) {
+                alert('無法開啟 DSS 視窗，請允許彈出視窗後再點擊 DSS。');
+            }
+        }
+
+        async function searchAddress(openDss = false) {
+            if (addressLookupBusy) return;
+            const input = document.getElementById('addressInput');
+            const query = input.value.trim();
+            if (!query || query.startsWith('座標查詢點')) {
+                alert(openDss ? '請先搜尋有效的門牌地址，再開啟 DSS。' : '請輸入地址！');
+                return;
+            }
+            // Invalidate previous map responses and cached address verification.
+            ++locationRequestId;
+            currentResolvedInput = null;
+            setAddressLookupBusy(true);
+            try {
+                const result = await resolveAddress(query);
+                if (!result) return;
+                applyResolvedAddress(result);
+                if (openDss) openResolvedDss();
+            } catch (error) {
+                alert((openDss ? 'Cannot open DSS: ' : '') + error.message);
+            } finally {
+                setAddressLookupBusy(false);
+            }
+        }
+
+        // Never forward stale coordinates or an unconfirmed partial address.
+        async function goToDssPage() {
+            if (addressLookupBusy) return;
+            const typed = document.getElementById('addressInput').value.trim();
+            if (currentResolvedInput && currentActiveAddress &&
+                (!typed || typed === currentResolvedInput)) {
+                openResolvedDss();
+                return;
+            }
+            await searchAddress(true);
+        }
+
+        // Compatibility alias used by existing callers.
         function goToAvmPage() {
             goToDssPage();
         }
 
-        async function searchAddress() {
-            const fullAddress = document.getElementById('addressInput').value;
-            if (!fullAddress) return alert("請輸入地址！");
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/v1/geocode?query_address=${encodeURIComponent(fullAddress)}`, { 
-                    headers: { "ngrok-skip-browser-warning": "true" } 
-                });
-                if (!response.ok) throw new Error("Query Failed.");
-                const data = await response.json();
-                
-                currentActiveAddress = data.full_address;
-                currentActiveDistrict = data.district || "西屯區";
-                currentActiveLat = data.wgs84_latitude;
-                currentActiveLng = data.wgs84_longitude;
-
-                updateDashboardUI(data);
-                updateMapMarker(data.wgs84_latitude, data.wgs84_longitude, data.full_address);
-            } catch (error) { alert(error.message); }
-        }
-
         map.on('click', async function(e) {
+            if (addressLookupBusy) return;
+            const requestId = ++locationRequestId;
+            currentResolvedInput = null;
+            currentActiveAddress = '';
             const lat = e.latlng.lat; const lng = e.latlng.lng;
             updateMapMarker(lat, lng, `Query Point`);
             try {
-                const response = await fetch(`${API_BASE_URL}/api/v1/spatial-query?lat=${lat}&lng=${lng}`, { 
-                    headers: { "ngrok-skip-browser-warning": "true" } 
-                });
-                const data = await response.json();
+                const data = await fetchAddressData('spatial-query', { lat, lng });
+                if (requestId !== locationRequestId) return;
                 data.full_address = `座標查詢點 (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
                 data.wgs84_latitude = lat; data.wgs84_longitude = lng;
 
@@ -346,11 +538,11 @@
             } catch (error) { console.error(error); }
         });
 
-        const def_clean = (val) => (val === "nan" || val === "None" || val === "Data Not Available" || val == null || val === "") ? "" : String(val).trim();
+        const def_clean = (val) => (val === "nan" || val === "None" || val === "Data Not Available" || !val) ? "" : String(val).trim();
 
         function safeSetText(id, value) {
             const el = document.getElementById(id);
-            if (el) el.innerText = value || "Data Not Available";
+            if (el) el.innerText = value || "-";
         }
 
         function renderRegulationCard(containerId, label, statusVal, sourceVal, noteVal, isHighlight = false) {
@@ -367,7 +559,7 @@
                     ${src ? `<span class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded text-[11px] font-mono shrink-0 font-bold">${src}</span>` : ''}
                 </div>
                 <div class="mt-1 font-bold ${isHighlight ? 'text-black text-lg md:text-xl' : 'text-slate-900 text-sm md:text-base'} leading-relaxed">
-                    ${s || 'Data Not Available'}
+                    ${s || '-'}
                 </div>
             `;
 
@@ -489,30 +681,24 @@
             document.getElementById('pdfIframe').src = "";
         }
 
-        function formatSpatialRatio(value) {
-            const text = def_clean(value);
-            return /^\d+(\.\d+)?$/.test(text) ? text + '%' : text;
-        }
-
         function updateDashboardUI(data) {
             safeSetText('resAddress', def_clean(data.full_address));
             safeSetText('resCoords', `Lat: ${data.wgs84_latitude}, Lng: ${data.wgs84_longitude}`);
             safeSetText('resDistrict', def_clean(data.district));
             safeSetText('resZoningType', def_clean(data.zoning_type));
 
-            safeSetText('f_plan_district', def_clean(data.master_plan));
-            safeSetText('f_plan_case', def_clean(data.detailed_plan));
-            const resolvedZoningDoc = data.zoning_type || '-';
+            safeSetText('f_plan_district', def_clean(data['計畫區名稱']));
+            safeSetText('f_plan_case', def_clean(data['計畫案名稱']));
+            const resolvedZoningDoc = data['使用分區／用地名稱'] || data.zoning_type || '-';
             safeSetText('f_zoning_doc', def_clean(resolvedZoningDoc));
             safeSetText('f_zoning_cat', def_clean(data['分區類別']));
 
-            safeSetText('f_version_date', [data.spatial_publication_number, data.spatial_publication_date].map(def_clean).filter(Boolean).join(' / '));
-            safeSetText('f_pdf_snapshot', def_clean(data.pdf_filename));
+            safeSetText('f_version_date', def_clean(data['版本文號／日期']));
+            safeSetText('f_pdf_snapshot', def_clean(data['來源PDF檔名（快照）']));
 
-            renderRegulationCard('box_bcr', '建蔽率', formatSpatialRatio(data.spatial_bcr), 'Spatial GIS', null, true);
-            renderRegulationCard('box_far_base', '容積率（基準）', formatSpatialRatio(data.spatial_far), 'Spatial GIS', null, true);
-            renderRegulationCard('box_far_max', '容積率（上限）', formatSpatialRatio(data.spatial_max_far), 'Spatial GIS', null);
-            renderRegulationCard('box_other_regulations', '其他規定', data.spatial_other_regulations, 'Spatial GIS', null);
+            renderRegulationCard('box_bcr', '建蔽率', data['建蔽率_狀態'], data['建蔽率_出處'], data['建蔽率_備註'], true);
+            renderRegulationCard('box_far_base', '容積率（基準）', data['容積率（基準）_狀態'], data['容積率（基準）_出處'], data['容積率（基準）_備註'], true);
+            renderRegulationCard('box_far_max', '容積率（上限）', data['容積率（上限）_狀態'], data['容積率（上限）_出處'], data['容積率（上限）_備註']);
             renderRegulationCard('box_height', '建築物高度比／最高高度', data['建築物高度比／最高高度_狀態'], data['建築物高度比／最高高度_出處'], data['建築物高度比／最高高度_備註']);
             renderRegulationCard('box_excavation', '開挖率', data['開挖率_狀態'], data['開挖率_出處'], data['開挖率_備註']);
             renderRegulationCard('box_min_site', '最小基地面積', data['最小基地面積_狀態'], data['最小基地面積_出處'], data['最小基地面積_備註']);
@@ -544,7 +730,7 @@
             const pdfActionBox = document.getElementById('pdfActionArea');
 
             if (pdfActionBox) {
-                if (data.pdf_status === "filename_aligned" && pdfFilename && pdfFilename.trim() !== "" && pdfFilename !== "None" && recordId) {
+                if (pdfFilename && pdfFilename.trim() !== "" && pdfFilename !== "None" && recordId) {
                     pdfActionBox.innerHTML = `
                         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full py-1">
                             <div class="flex items-center gap-2 overflow-hidden">
@@ -560,7 +746,7 @@
                         </div>
                     `;
                 } else {
-                    pdfActionBox.innerHTML = `<span class="text-slate-400 italic text-sm">Data Not Available</span>`;
+                    pdfActionBox.innerHTML = `<span class="text-slate-400 italic text-sm">尚未關聯 PDF 檔案</span>`;
                 }
             }
         }
