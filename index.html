@@ -315,21 +315,44 @@
         }
 
         async function fetchAddressData(path, params) {
-            const response = await fetch(`${API_BASE_URL}/api/v1/${path}?${new URLSearchParams(params)}`, {
-                headers: { 'ngrok-skip-browser-warning': 'true' }
-            });
+            let response;
+            try {
+                response = await fetch(`${API_BASE_URL}/api/v1/${path}?${new URLSearchParams(params)}`, {
+                    headers: { 'ngrok-skip-browser-warning': 'true' }
+                });
+            } catch (error) {
+                console.error(error);
+                throw new Error('Unable to connect to the address API (無法連線至地址查詢服務).');
+            }
             let data = null;
             try { data = await response.json(); } catch (_) {}
             if (!response.ok) {
                 const detail = data && data.detail;
-                const message = typeof detail === 'string' ? detail :
-                    detail ? JSON.stringify(detail) : (response.statusText || 'Request failed');
+                const legacyMessages = {
+                    'Alamat tidak ditemukan.': 'Address not found (查無此門牌地址).',
+                    'Alamat tidak valid.': 'Invalid address (門牌地址無效).',
+                    'Alamat ambigu; masukkan alamat lengkap.': 'Ambiguous address; please enter the complete address (門牌地址不明確，請輸入完整地址).',
+                    'Koordinat alamat tidak tersedia.': 'Address coordinates are unavailable (此門牌地址無可用座標).',
+                    'Multiple addresses have different locations.': 'Multiple addresses have different locations (多筆門牌地址位於不同位置).',
+                    'Ambiguous spatial zoning polygons.': 'Ambiguous spatial zoning polygons (土地使用分區圖資有重疊或歧義).',
+                    'Invalid address matching mode.': 'Invalid address matching mode (地址比對模式無效).'
+                };
+                const fallback = {
+                    404: 'Address not found (查無此門牌地址).',
+                    409: 'Ambiguous address or spatial data (門牌地址或空間圖資有歧義).',
+                    422: 'Invalid request (查詢參數無效).',
+                    500: 'Internal server error (伺服器內部錯誤).'
+                };
+                const message = typeof detail === 'string' && detail ?
+                    (legacyMessages[detail] || detail) :
+                    (fallback[response.status] || 'Request failed (查詢失敗).') +
+                    (detail ? ' ' + JSON.stringify(detail) : '');
                 const error = new Error(`HTTP ${response.status}: ${message}`);
                 error.status = response.status;
                 throw error;
             }
             if (!data || typeof data !== 'object') {
-                throw new Error('Invalid response from address API.');
+                throw new Error('Invalid response from address API (地址查詢服務回應無效).');
             }
             return data;
         }
@@ -378,7 +401,7 @@
                 if (!filtered.length) {
                     const empty = document.createElement('p');
                     empty.className = 'p-3 text-sm text-slate-500';
-                    empty.textContent = '沒有符合篩選條件的門牌。';
+                    empty.textContent = 'No addresses match the filter (沒有符合篩選條件的門牌).';
                     list.append(empty);
                 }
                 const fragment = document.createDocumentFragment();
@@ -455,9 +478,9 @@
             const lng = Number(data.wgs84_longitude);
             if (data.wgs84_latitude == null || data.wgs84_longitude == null ||
                 !Number.isFinite(lat) || !Number.isFinite(lng)) {
-                throw new Error('Missing valid coordinates.');
+                throw new Error('Missing valid coordinates (缺少有效座標).');
             }
-            if (!data.full_address) throw new Error('Missing resolved address.');
+            if (!data.full_address) throw new Error('Missing resolved address (缺少已確認的門牌地址).');
             currentActiveAddress = data.full_address;
             currentActiveDistrict = data.district || '';
             currentActiveLat = lat;
@@ -471,7 +494,7 @@
         function openResolvedDss() {
             const targetUrl = `appraisal_dss.html?address=${encodeURIComponent(currentActiveAddress)}&district=${encodeURIComponent(currentActiveDistrict)}&lat=${currentActiveLat}&lng=${currentActiveLng}`;
             if (!window.open(targetUrl, '_blank')) {
-                alert('無法開啟 DSS 視窗，請允許彈出視窗後再點擊 DSS。');
+                alert('Unable to open DSS; allow pop-up windows and try again (無法開啟 DSS 視窗，請允許彈出視窗後再試).');
             }
         }
 
@@ -480,7 +503,7 @@
             const input = document.getElementById('addressInput');
             const query = input.value.trim();
             if (!query || query.startsWith('座標查詢點')) {
-                alert(openDss ? '請先搜尋有效的門牌地址，再開啟 DSS。' : '請輸入地址！');
+                alert(openDss ? 'Search for a valid address before opening DSS (請先搜尋有效門牌地址，再開啟 DSS).' : 'Please enter an address (請輸入門牌地址).');
                 return;
             }
             // Invalidate previous map responses and cached address verification.
@@ -493,7 +516,7 @@
                 applyResolvedAddress(result);
                 if (openDss) openResolvedDss();
             } catch (error) {
-                alert((openDss ? 'Cannot open DSS: ' : '') + error.message);
+                alert((openDss ? 'Cannot open DSS (無法開啟 DSS): ' : '') + error.message);
             } finally {
                 setAddressLookupBusy(false);
             }
@@ -649,7 +672,7 @@
                     headers: { "ngrok-skip-browser-warning": "true" }
                 });
                 
-                if (!response.ok) throw new Error("無法從資料庫讀取 PDF。");
+                if (!response.ok) throw new Error("Unable to retrieve PDF from the database (無法從資料庫讀取 PDF).");
                 
                 const blob = await response.blob();
                 if (activePdfBlobUrl) {
@@ -667,7 +690,7 @@
                 document.getElementById('pdfModal').classList.remove('hidden');
 
             } catch (err) {
-                alert("開啟 PDF 失敗: " + err.message);
+                alert("Failed to open PDF (無法開啟 PDF): " + err.message);
             } finally {
                 if (btn) {
                     btn.innerText = "🔍 預覽開啟 PDF";
