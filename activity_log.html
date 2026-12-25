@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" class="avm-auth-pending">
+<head>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://evacuee-subzero-annuity.ngrok-free.dev; object-src 'none'; base-uri 'none'; form-action 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Activity Log | Taichung Appraisal DSS</title><link rel="stylesheet" href="auth.css?v=24.1.0"><script src="auth.js?v=24.1.0" defer></script></head>
+<body class="avm-auth-page" data-page="activity" data-required-role="admin">
+<div id="avm-auth-gate" role="status" aria-live="polite">
+  <div class="avm-gate-panel"><div class="avm-gate-title">Taichung Appraisal DSS</div>
+    <p id="avm-gate-message">Verifying session (正在驗證登入狀態)…</p>
+    <div id="avm-gate-links" hidden><a href="index.html">Sign in (登入)</a><a href="dashboard.html">Dashboard (儀表板)</a><button type="button" id="avm-gate-retry">Retry (重試)</button></div>
+  </div>
+</div>
+<header><strong>Taichung Appraisal DSS · Administration</strong><nav><a href="dashboard.html">Dashboard (儀表板)</a><a href="admin.html">Zoning (法規維護)</a><a href="user_management.html">Users (帳號)</a><a href="activity_log.html" aria-current="page">Activity (紀錄)</a><div class="avm-account-bar"><span data-account-name></span><button type="button" data-logout>Logout (登出)</button></div></nav></header>
+<main><div class="toolbar"><h1>Activity Log (活動紀錄)</h1></div>
+<section class="panel">
+<form id="activity-filter" class="toolbar">
+<label>Username (帳號)<input name="username" placeholder="All (全部)" maxlength="32"></label>
+<label>Action (活動)<select name="action"><option value="">All (全部)</option></select></label>
+<label>Outcome (結果)<select name="outcome"><option value="">All (全部)</option><option value="success">Success (成功)</option><option value="failed">Failed (失敗)</option><option value="denied">Denied (拒絕)</option><option value="not_found">Not found (查無資料)</option><option value="reported">Client reported (前端回報)</option></select></label>
+<label>From (起日)<input type="date" name="start"></label><label>To (迄日)<input type="date" name="end"></label>
+<button type="submit" class="primary">Search (查詢)</button><button type="reset">Clear (清除)</button>
+</form>
+<p id="activity-message" class="message" role="status"></p>
+<div class="table-scroll"><table><thead><tr><th>Time (臺灣時間)</th><th>Username (帳號)</th><th>Action (活動)</th><th>Outcome (結果)</th><th>Source (來源)</th><th>HTTP</th><th>Details (詳細資料)</th></tr></thead><tbody id="activity-body"></tbody></table></div>
+<div class="pager"><button id="prev-page">Previous (上一頁)</button><span id="page-number"></span><button id="next-page">Next (下一頁)</button></div>
+</section></main></body></html>

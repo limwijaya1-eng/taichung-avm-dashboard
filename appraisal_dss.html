@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="avm-auth-pending">
 <head>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'self' https://evacuee-subzero-annuity.ngrok-free.dev https://cdn.jsdelivr.net https://unpkg.com https://*.tile.openstreetmap.org">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>不動產估價比準決策支援系統 - Real Estate Appraisal Decision Support System</title>
@@ -26,8 +28,15 @@
         .evidence-grid th small { font-size: 10px; font-weight: 500; }
 
     </style>
+    <link rel="stylesheet" href="auth.css?v=24.1.0">
 </head>
-<body class="bg-slate-100 min-h-screen flex flex-col text-slate-800">
+<body class="bg-slate-100 min-h-screen flex flex-col text-slate-800" data-page="dss" data-required-role="user">
+<div id="avm-auth-gate" role="status" aria-live="polite">
+  <div class="avm-gate-panel"><div class="avm-gate-title">Taichung Appraisal DSS</div>
+    <p id="avm-gate-message">Verifying session (正在驗證登入狀態)…</p>
+    <div id="avm-gate-links" hidden><a href="index.html">Sign in (登入)</a><a href="dashboard.html">Dashboard (儀表板)</a><button type="button" id="avm-gate-retry">Retry (重試)</button></div>
+  </div>
+</div>
 
     <!-- Header DSS -->
     <header class="bg-slate-900 text-white p-4 md:p-5 shadow-md flex items-center justify-between shrink-0">
@@ -50,6 +59,12 @@
                 ✕ 關閉視窗
             </button>
         </div>
+        <div class="avm-account-bar">
+        <span data-account-name></span>
+        <a data-admin-only hidden href="user_management.html">Users (帳號)</a>
+        <a data-admin-only hidden href="activity_log.html">Activity (紀錄)</a>
+        <button type="button" data-logout>Logout (登出)</button>
+    </div>
     </header>
 
     <!-- Main Container -->
@@ -246,8 +261,9 @@
 
     </main>
 
+    <script src="auth.js?v=24.1.0"></script>
     <script>
-        const API_BASE_URL = "https://evacuee-subzero-annuity.ngrok-free.dev";
+        const API_BASE_URL = AppAuth.apiBaseUrl;
         let dssMap = null;
         let targetMarker = null;
         let compMarkersGroup = null;
@@ -474,10 +490,10 @@
 
         window.addEventListener('DOMContentLoaded', async () => {
             const todayStr = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Taipei"});
-            document.getElementById('valuationDate').value = new URLSearchParams(window.location.search).get('valuation_date') || todayStr;
-            document.getElementById('valuationDate').addEventListener('change',()=>{for(const key of Object.keys(moiTimeCache))delete moiTimeCache[key];if(latestRetrievalData)loadMoiTimeForSelected();if(!subjectWasEdited){const u=new URL(location.href);u.searchParams.set('valuation_date',document.getElementById('valuationDate').value);location.href=u.toString();}else{refreshZoningOptions();}});
+            document.getElementById('valuationDate').value = AppAuth.dssParams().get('valuation_date') || todayStr;
+            document.getElementById('valuationDate').addEventListener('change',()=>{for(const key of Object.keys(moiTimeCache))delete moiTimeCache[key];if(latestRetrievalData)loadMoiTimeForSelected();if(!subjectWasEdited){const u=new URL(location.href),p=AppAuth.dssParams();p.set('valuation_date',document.getElementById('valuationDate').value);u.search='';u.hash=p.toString();history.replaceState(null,'',u.href);location.reload();}else{refreshZoningOptions();}});
 
-            const params = new URLSearchParams(window.location.search);
+            const params = AppAuth.dssParams();
             const address = params.get('address') || "惠來里惠民路７１號";
             const district = params.get('district') || "西屯區";
             const lat = parseFloat(params.get('lat')) || 24.16358;
@@ -492,7 +508,7 @@
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(dssMap);
             compMarkersGroup = L.layerGroup().addTo(dssMap);
 
-            targetMarker = L.marker([lat, lng]).addTo(dssMap).bindPopup(`<b>${I18N[currentLang].legend_target}</b><br>${address}`).openPopup();
+            targetMarker = L.marker([lat, lng]).addTo(dssMap).bindPopup(`<b>${I18N[currentLang].legend_target}</b><br>${AppAuth.escapeHtml(address)}`).openPopup();
 
             applyLanguage();
 
@@ -507,7 +523,7 @@
             showProfileStatus('Loading subject property data…');
             const profileUrl = `${API_BASE_URL}/api/v1/appraisal/subject-profile?address=${encodeURIComponent(address)}&lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&district=${encodeURIComponent(district)}&valuation_date=${encodeURIComponent(document.getElementById('valuationDate').value)}`;
             try {
-                const resp = await fetch(profileUrl, {
+                const resp = await AppAuth.request(profileUrl, {
                     method:'GET', mode:'cors', cache:'no-store',
                     headers:{'ngrok-skip-browser-warning':'true', 'Accept':'application/json'}
                 });
@@ -525,7 +541,7 @@
             }
 
             try {
-                const zResp = await fetch(`${API_BASE_URL}/api/v1/spatial-query?lat=${lat}&lng=${lng}`, {
+                const zResp = await AppAuth.request(`${API_BASE_URL}/api/v1/spatial-query?lat=${lat}&lng=${lng}`, {
                     headers: { "ngrok-skip-browser-warning": "true" }
                 });
                 if (zResp.ok) {
@@ -584,7 +600,7 @@
                 return;
             }
             try {
-                const response = await fetch(`${API_BASE_URL}/api/v1/appraisal/retrieve-comparables`, {
+                const response = await AppAuth.request(`${API_BASE_URL}/api/v1/appraisal/retrieve-comparables`, {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
@@ -644,7 +660,7 @@
           const q=new URLSearchParams({district:document.getElementById('targetDistrict').value.trim(),building_type:document.getElementById('bldg_type').value,lat:document.getElementById('targetLat').value,lng:document.getElementById('targetLng').value,address:document.getElementById('targetAddress').value.trim(),valuation_date:document.getElementById('valuationDate').value});
           if(!q.get('building_type')){status.textContent='Select Building Type first.'; return;}
           try {
-            const resp=await fetch(`${API_BASE_URL}/api/v1/appraisal/zoning-options?${q}`,{headers:{'ngrok-skip-browser-warning':'true'}});
+            const resp=await AppAuth.request(`${API_BASE_URL}/api/v1/appraisal/zoning-options?${q}`,{headers:{'ngrok-skip-browser-warning':'true'}});
             if(!resp.ok) throw Error(`HTTP ${resp.status}`);
             const data=await resp.json(); if(token!==zoningRequest)return;
             el.replaceChildren(new Option('Select zoning',''));
@@ -688,7 +704,7 @@
             const bounds = L.latLngBounds([[targetLat, targetLng]]);
 
             targetMarker.setLatLng([targetLat, targetLng]);
-            targetMarker.bindPopup(`<b>${t.legend_target}</b><br>${document.getElementById('targetAddress').value}`);
+            targetMarker.bindPopup(`<b>${t.legend_target}</b><br>${AppAuth.escapeHtml(document.getElementById('targetAddress').value)}`);
 
             data.top10_comparables.forEach((comp, idx) => {
                 const tr = document.createElement('tr');
@@ -738,13 +754,13 @@
                     compMarker.bindPopup(`
                         <div class="text-xs font-sans">
                             <div class="font-bold text-orange-800">${t.popup_comp(comp.rank)}</div>
-                            <div class="font-semibold text-slate-800">${comp.address}</div>
-                            <div>${t.completed_lbl}: <b>${cDateStr}</b></div>
-                            <div>${t.tx_date_lbl}: <b>${comp.transaction_date_roc_chinese || comp.raw_transaction_date}</b></div>
+                            <div class="font-semibold text-slate-800">${AppAuth.escapeHtml(comp.address)}</div>
+                            <div>${t.completed_lbl}: <b>${AppAuth.escapeHtml(cDateStr)}</b></div>
+                            <div>${t.tx_date_lbl}: <b>${AppAuth.escapeHtml(comp.transaction_date_roc_chinese || comp.raw_transaction_date)}</b></div>
                             <div>${t.unit_price_lbl}: <b>${pingPrice.toLocaleString()}</b> NTD/${t.ping_lbl}</div>
                             <div>${t.time_adj_lbl}: <b class="text-purple-800">${timeAdjPercent}</b></div>
                             <div>${t.adj_price_lbl}: <b class="text-indigo-900">${adjPingPrice.toLocaleString()}</b> NTD/${t.ping_lbl}</div>
-                            <div>${t.sim_lbl}: <b>${comp.cluster}</b></div>
+                            <div>${t.sim_lbl}: <b>${AppAuth.escapeHtml(comp.cluster)}</b></div>
                         </div>
                     `);
                 }
@@ -865,7 +881,7 @@
             try{
               let data=moiTimeCache[key];
               if(!data){const url=`${API_BASE_URL}/api/v1/appraisal/market-time-adjustment?transaction_date=${encodeURIComponent(tx)}&valuation_date=${encodeURIComponent(valuationDate)}`;
-                const resp=await fetch(url,{headers:{'ngrok-skip-browser-warning':'true'}});
+                const resp=await AppAuth.request(url,{headers:{'ngrok-skip-browser-warning':'true'}});
                 if(!resp.ok){const err=await resp.json().catch(()=>({}));throw Error(err.detail||`HTTP ${resp.status}`);}
                 data=await resp.json();moiTimeCache[key]=data;
               }
@@ -1009,6 +1025,8 @@
           const wb=document.getElementById('weightDetailBody');if(wb){wb.innerHTML=row('Total absolute adjustment',checks.map(ch=>percent(ch.absTotal)).concat(['—']))+row('Indicated unit price (NTD/Ping)',values.map(money).concat(['—']))+'<tr class="border-b"><td class="p-2">Appraiser weight (%)</td>'+comps.map((c,i)=>`<td class="p-2 text-right"><input type="number" min="0" max="100" step="1" data-weight="${i}" class="border rounded w-20 p-1 text-right" value="${adjustmentState(c,i).weight}"> %</td>`).join('')+`<td class="p-2 text-right font-semibold">${weight}%</td></tr>`+row('Weighted contribution (NTD/Ping)',comps.map((c,i)=>pingMoney(appraisalPriceCalculation(c.raw_unit_price_m2,adjustmentState(c,i).items,adjustmentState(c,i).weight).contribution)).concat([pingMoney(total)]));wb.querySelectorAll('[data-weight]').forEach(input=>{input.onchange=()=>{const i=Number(input.dataset.weight),v=Number(input.value);if(input.value!==''&&Number.isInteger(v)&&v>=0&&v<=100)adjustmentState(comps[i],i).weight=v;calculateAppraisal();};});}
           const ws=document.getElementById('weightStatus');if(ws){ws.textContent=`Total weights: ${weight}% ${weight===100?'— valid':'— must equal 100%'} · Comparative unit value: ${pingMoney(total)} NTD/Ping`;ws.className='mt-3 p-3 rounded text-sm '+(weight===100?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800');}
           const summary=document.getElementById('appraisalSummary');summary.innerHTML=`<div class="text-sm text-slate-600">Comparative Unit Value</div><div class="text-3xl font-black text-indigo-900">${pingMoney(total)} NTD/Ping</div><div class="text-sm mt-2">Total weight: ${weight}% | Spread: ${spread.toFixed(2)}% | ${esc(messages.join(' ')||'Regulatory screening passed.')}</div>`;summary.dataset.spread=spread;summary.dataset.blocked=blocked;summary.dataset.weightsValid=weight===100;
+          AppAuth.logCalculation({action:'appraisal_calculated', address:document.getElementById('targetAddress').value, comparable_count:3, screening_passed:!blocked && weight===100 && spread<20});
+
         }
         async function exportReviewedAppraisal(){
           const comps=selectedForAppraisal();if(comps.length!==3)return alert('Select exactly 3 comparables.');calculateAppraisal();const summary=document.getElementById('appraisalSummary');
@@ -1016,7 +1034,7 @@
           const rows=comps.map((c,i)=>{const a=adjustmentState(c,i);return {comparable_id:String(c.comparable_id),weight:a.weight,notes:a.notes,exception:a.exception,exception_reason:a.exception_reason,items:a.items,conditions:a.conditions,moi_transaction_quarter:a.moi?.transaction_quarter||'',moi_reference_quarter:a.moi?.reference_quarter||'',moi_factor:a.moi?.factor||null,sale:adjustmentNet(a,ADJUSTMENT_GROUPS[0]),time:adjustmentNet(a,ADJUSTMENT_GROUPS[1]),location:adjustmentNet(a,ADJUSTMENT_GROUPS[2]),property:adjustmentNet(a,ADJUSTMENT_GROUPS[3])};});
           if(!regulatoryDecision(comps,rows))return alert('Regulatory screening failed. Review comparable IDs, numerical inputs, weights and adjustments.');
           const payload={subject:{address:document.getElementById('targetAddress').value,bldg_type:document.getElementById('bldg_type').value,main_use:document.getElementById('main_use').value,material:document.getElementById('material').value,building_area:Number(document.getElementById('bldg_area').value),land_area:Number(document.getElementById('land_area').value),floor:Number(document.getElementById('floor').value),total_floors:Number(document.getElementById('total_floors').value),building_age:Number(document.getElementById('age').value),zoning_name:targetZoningData.zoning_type,bcr_far:targetZoningData.bcr_far,parking_availability:Number(document.getElementById('parking').value),parking_type:document.getElementById('parking_type').value,building_area_net:Number(document.getElementById('main_area').value),construction_date_roc:targetZoningData.construction_date_roc,land_parcel_raw:targetZoningData.land_parcel_raw},selected_comparables:comps,valuation_date:document.getElementById('valuationDate').value,district:document.getElementById('targetDistrict').value,appraisal_adjustments:{comparables:rows,article26_review:'',appraiser:''}};
-          try{const resp=await fetch(`${API_BASE_URL}/api/v1/appraisal/export-reviewed-excel`,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'true'},body:JSON.stringify(payload)});if(!resp.ok){const e=await resp.json().catch(()=>({detail:'Export failed'}));throw new Error(e.detail||'Export failed');}const blob=await resp.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Taichung_Appraisal_Report_4Sheets.xlsx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}catch(e){console.error('Reviewed appraisal export failed:',e);alert('Excel export error: '+(e instanceof TypeError?'Network/download interrupted. Check FastAPI server logs and ngrok connection.':e.message));}
+          try{const resp=await AppAuth.request(`${API_BASE_URL}/api/v1/appraisal/export-reviewed-excel`,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'true'},body:JSON.stringify(payload)});if(!resp.ok){const e=await resp.json().catch(()=>({detail:'Export failed'}));throw new Error(e.detail||'Export failed');}const blob=await resp.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Taichung_Appraisal_Report_4Sheets.xlsx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}catch(e){console.error('Reviewed appraisal export failed:',e);alert('Excel export error: '+(e instanceof TypeError?'Network/download interrupted. Check FastAPI server logs and ngrok connection.':e.message));}
         }
 
         async function exportFullExcelReport() {
@@ -1061,7 +1079,7 @@
             };
 
             try {
-                const response = await fetch(`${API_BASE_URL}/api/v1/appraisal/export-excel`, {
+                const response = await AppAuth.request(`${API_BASE_URL}/api/v1/appraisal/export-excel`, {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
@@ -1114,7 +1132,7 @@
             };
 
             try {
-                const response = await fetch(`${API_BASE_URL}/api/v1/appraisal/export-master-features-excel`, {
+                const response = await AppAuth.request(`${API_BASE_URL}/api/v1/appraisal/export-master-features-excel`, {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',

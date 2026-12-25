@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="avm-auth-pending">
+<head>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'self' https://evacuee-subzero-annuity.ngrok-free.dev https://cdn.jsdelivr.net https://unpkg.com https://*.tile.openstreetmap.org">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taichung City Land & Property Appraisal System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            letter-spacing: 0.015em;
+        }
+        #map { height: 42vh; }
+        @media (min-width: 768px) { #map { height: calc(100vh - 130px); } }
+        #modalImg { transition: width 0.2s ease-out; max-width: none; max-height: none; }
+
+        #addressCandidateDialog {
+            position: fixed; inset: 0; margin: auto;
+            width: min(680px, calc(100vw - 24px));
+            max-height: 90vh; padding: 0; border: 1px solid #cbd5e1;
+            border-radius: 14px; background: white; color: #1e293b;
+            box-shadow: 0 20px 55px #0f172a55;
+        }
+        #addressCandidateDialog::backdrop { background: #0f172a99; }
+        #addressCandidateList { max-height: min(42vh, 360px); overflow-y: auto; }
+        #addressCandidateList label { cursor: pointer; overflow-wrap: anywhere; }
+        #addressCandidateList label:has(input:checked) { background: #eff6ff; }
+        #addressCandidateDialog button:disabled,
+        #addressSearchBtn:disabled, #addressDssBtn:disabled { opacity: .55; cursor: not-allowed; }
+    </style>
+    <link rel="stylesheet" href="auth.css?v=24.1.0">
+</head>
+<body class="bg-slate-100 h-screen flex flex-col relative text-slate-800" data-page="dashboard" data-required-role="user">
+<div id="avm-auth-gate" role="status" aria-live="polite">
+  <div class="avm-gate-panel"><div class="avm-gate-title">Taichung Appraisal DSS</div>
+    <p id="avm-gate-message">Verifying session (正在驗證登入狀態)…</p>
+    <div id="avm-gate-links" hidden><a href="index.html">Sign in (登入)</a><a href="dashboard.html">Dashboard (儀表板)</a><button type="button" id="avm-gate-retry">Retry (重試)</button></div>
+  </div>
+</div>
+
+    <!-- Header dengan Navigasi ke appraisal_dss.html dan admin.html -->
+    <header class="bg-slate-900 text-white p-4 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+            <span class="text-2xl">🏛️</span>
+            <h1 class="text-base sm:text-lg md:text-xl font-bold tracking-wide">Taichung City Land & Property Appraisal System</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <div class="flex items-center gap-2 bg-white p-1.5 rounded-lg shadow-inner text-gray-800 w-full sm:w-72">
+                <input type="text" id="addressInput" placeholder="輸入查詢門牌 (例: 惠民路71號 或 東昇路423號)" class="px-3 py-1 text-sm md:text-base w-full focus:outline-none">
+                <button id="addressSearchBtn" onclick="searchAddress()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-sm font-semibold rounded-md transition cursor-pointer">Search</button>
+            </div>
+            <!-- TOMBOL MENUJU LAYAR BARU APPRAISAL DSS (TOP-10 COMPARABLES) -->
+            <button id="addressDssBtn" onclick="goToDssPage()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-lg text-sm font-bold transition flex items-center gap-1.5 shrink-0 shadow-sm cursor-pointer">
+                🏛️ 估價比準 (DSS)
+            </button>
+            <a href="admin.html" data-admin-only hidden class="bg-slate-700 hover:bg-slate-600 text-white px-3.5 py-2 rounded-lg text-sm font-bold transition flex items-center gap-1 shrink-0 shadow-sm">
+                ⚙️ 法規維護
+            </a>
+        </div>
+        <div class="avm-account-bar">
+        <span data-account-name></span>
+        <a data-admin-only hidden href="user_management.html">Users (帳號)</a>
+        <a data-admin-only hidden href="activity_log.html">Activity (紀錄)</a>
+        <button type="button" data-logout>Logout (登出)</button>
+    </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+        
+        <!-- Peta Interaktif -->
+        <div class="w-full md:w-1/2 lg:w-3/5 p-3 md:p-4 shrink-0 md:shrink">
+            <div id="map" class="w-full rounded-2xl shadow-lg border border-slate-300"></div>
+        </div>
+
+        <!-- Panel Regulasi Terpadu -->
+        <div class="w-full md:w-1/2 lg:w-2/5 p-3 md:p-4 overflow-y-visible md:overflow-y-auto flex flex-col gap-4">
+            
+            <!-- Lokasi Terpilih (位置詳細資訊) -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+                    <span class="text-[14px] font-bold uppercase tracking-wider text-slate-600">位置詳細資訊</span>
+                    <span id="resCoords" class="text-[15px] text-slate-700 font-mono font-semibold">Lat: -, Lng: -</span>
+                </div>
+                <p id="resAddress" class="text-lg md:text-xl font-black text-black leading-snug">請點擊地圖或搜尋地址</p>
+                <p id="resAddressMatchNote" hidden class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-sm text-amber-900 whitespace-pre-line" role="status"></p>
+                <div class="grid grid-cols-2 gap-3 mt-3 pt-2.5 border-t border-slate-100 text-sm">
+                    <div><span class="text-slate-600 block text-[14px] font-medium">行政區</span><span id="resDistrict" class="font-bold text-blue-900 text-base md:text-lg">-</span></div>
+                    <div><span class="text-slate-600 block text-[14px] font-medium">圖資分區 (SHP)</span><span id="resZoningType" class="font-bold text-purple-900 text-base md:text-lg">-</span></div>
+                </div>
+            </div>
+
+            <!-- UNIFIED ZONING REGULATION CARDS (70 Kolom Granular) -->
+            <div class="bg-white p-4 md:p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-5">
+                
+                <!-- 1. 基本資訊 -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-indigo-700 tracking-wide border-b border-indigo-100 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-indigo-600 rounded-sm"></span>1. 基本資訊
+                    </h2>
+                    <div class="grid grid-cols-2 gap-3 text-sm">
+                        <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
+                            <span class="text-slate-600 block text-[14px] font-medium">計畫區名稱</span>
+                            <span id="f_plan_district" class="font-bold text-black mt-1 block text-base leading-relaxed">-</span>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
+                            <span class="text-slate-600 block text-[14px] font-medium">計畫案名稱</span>
+                            <span id="f_plan_case" class="font-bold text-black mt-1 block text-base leading-relaxed">-</span>
+                        </div>
+                        <div class="bg-purple-50/80 p-3 rounded-lg border border-purple-300 shadow-2xs">
+                            <span class="text-purple-800 block text-[14px] font-bold">使用分區／用地名稱</span>
+                            <span id="f_zoning_doc" class="font-black text-purple-950 mt-1 block text-lg md:text-xl leading-tight">-</span>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
+                            <span class="text-slate-600 block text-[14px] font-medium">分區類別</span>
+                            <span id="f_zoning_cat" class="font-bold text-black mt-1 block text-base leading-relaxed">-</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. 版本治理 -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-slate-700 tracking-wide border-b border-slate-200 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-slate-600 rounded-sm"></span>2. 版本治理
+                    </h2>
+                    <div class="flex flex-col gap-2.5 text-sm">
+                        <div class="bg-white p-3 rounded-lg border border-slate-200">
+                            <span class="text-slate-600 block text-[14px] font-medium">版本文號／日期</span>
+                            <p id="f_version_date" class="font-semibold text-black leading-relaxed mt-1 text-sm md:text-base">-</p>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg border border-slate-200">
+                            <span class="text-slate-600 block text-[14px] font-medium">來源PDF檔名（快照）</span>
+                            <p id="f_pdf_snapshot" class="font-mono text-xs md:text-sm text-slate-800 break-all mt-1">-</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. 強度管制 (狀態 + 出處 + 備註) -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-emerald-700 tracking-wide border-b border-emerald-100 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-emerald-600 rounded-sm"></span>3. 強度管制
+                    </h2>
+                    <div class="grid grid-cols-2 gap-3 text-sm">
+                        <div id="box_bcr" class="bg-emerald-50/80 p-3 rounded-lg border border-emerald-200"></div>
+                        <div id="box_far_base" class="bg-amber-50/80 p-3 rounded-lg border border-amber-200"></div>
+                        <div id="box_far_max" class="bg-white p-3 rounded-lg border border-slate-200 col-span-2"></div>
+                        <div id="box_height" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_excavation" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_min_site" class="bg-white p-3 rounded-lg border border-slate-200 col-span-2"></div>
+                    </div>
+                </section>
+
+                <!-- 4. 使用管制 -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-blue-700 tracking-wide border-b border-blue-100 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-blue-600 rounded-sm"></span>4. 使用管制
+                    </h2>
+                    <div class="flex flex-col gap-2.5 text-sm">
+                        <div id="box_permitted" class="bg-blue-50/40 p-3 rounded-lg border border-blue-200"></div>
+                        <div id="box_enumeration" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                    </div>
+                </section>
+
+                <!-- 5. 退縮與開放空間 -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-teal-700 tracking-wide border-b border-teal-100 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-teal-600 rounded-sm"></span>5. 退縮與開放空間
+                    </h2>
+                    <div class="flex flex-col gap-2.5 text-sm">
+                        <div id="box_setback" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_open_space" class="bg-purple-50/40 p-3 rounded-lg border border-purple-200"></div>
+                    </div>
+                </section>
+
+                <!-- 6. 停車與裝卸 -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-slate-700 tracking-wide border-b border-slate-200 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-slate-600 rounded-sm"></span>6. 停車與裝卸
+                    </h2>
+                    <div class="flex flex-col gap-2.5 text-sm">
+                        <div id="box_parking" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_loading" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                    </div>
+                </section>
+
+                <!-- 7. 獎勵與移轉 -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-amber-700 tracking-wide border-b border-amber-100 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-amber-600 rounded-sm"></span>7. 獎勵與移轉
+                    </h2>
+                    <div class="flex flex-col gap-2.5 text-sm">
+                        <div id="box_bonus" class="bg-amber-50/50 p-3 rounded-lg border border-amber-200"></div>
+                        <div id="box_transfer" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                    </div>
+                </section>
+
+                <!-- 8. 審議與其他管制 -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-rose-700 tracking-wide border-b border-rose-100 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-rose-600 rounded-sm"></span>8. 審議與其他管制
+                    </h2>
+                    <div class="flex flex-col gap-2.5 text-sm">
+                        <div id="box_design_review" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_special_clauses" class="bg-rose-50/40 p-3 rounded-lg border border-rose-200"></div>
+                        <div id="box_heritage" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_urban_renewal" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_hillside" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_geological" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                        <div id="box_conditions" class="bg-white p-3 rounded-lg border border-slate-200"></div>
+                    </div>
+                </section>
+
+                <!-- 9. 治理 -->
+                <section class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                    <h2 class="text-base font-black uppercase text-slate-600 tracking-wide border-b border-slate-200 pb-1.5 mb-3 flex items-center gap-2">
+                        <span class="w-2 h-4 bg-slate-400 rounded-sm"></span>9. 治理
+                    </h2>
+                    <div class="text-sm bg-white p-3 rounded-lg border border-slate-200 flex justify-between items-center">
+                        <span class="text-slate-600 text-[14px] font-medium">資料建立日期</span>
+                        <span id="f_data_date" class="font-mono font-bold text-black text-sm md:text-base">-</span>
+                    </div>
+                </section>
+
+                <!-- 10. PDF 原始文件 -->
+                <section class="border-2 border-dashed border-indigo-300 rounded-xl p-3.5 bg-indigo-50/40">
+                    <h2 class="text-base font-black uppercase text-indigo-900 tracking-wide mb-2 flex items-center gap-2">
+                        <span class="text-lg">📄</span>法規原始文件（PDF）
+                    </h2>
+                    <div class="bg-white border border-indigo-100 p-3.5 rounded-lg flex items-center justify-between text-sm">
+                        <div id="pdfActionArea" class="w-full">
+                            <span class="text-slate-400 italic font-mono text-sm">尚未關聯 PDF 檔案</span>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- POPUP 1: IMAGE LIGHTBOX MODAL (圖七、圖八) -->
+    <div id="imageModal" class="hidden fixed inset-0 bg-black/90 z-[9999] flex flex-col items-center justify-between p-4 animate-fade-in">
+        <button onclick="closeModal()" class="absolute top-4 right-4 text-white text-4xl font-light cursor-pointer hover:text-red-400 z-50 transition">&times;</button>
+        <div id="imgContainer" class="w-full flex-1 mt-10 mb-2 overflow-auto bg-slate-900/50 rounded-xl border border-slate-800 flex items-start justify-center p-4">
+            <img id="modalImg" src="" alt="Taichung Urban Plan Schema" class="shadow-2xl rounded">
+        </div>
+        <div class="w-full max-w-xl shrink-0 flex flex-col items-center gap-2 text-white pb-2">
+            <div class="flex items-center gap-4 bg-slate-800 px-5 py-2 rounded-full border border-slate-700 shadow-xl">
+                <button onclick="zoomManual(0.2)" class="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-lg cursor-pointer transition text-sm">➕ Zoom In</button>
+                <span id="zoomIndicator" class="font-mono text-sm font-bold text-emerald-400 min-w-[50px] text-center">100%</span>
+                <button onclick="zoomManual(-0.2)" class="px-3.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-lg cursor-pointer transition text-sm">➖ Zoom Out</button>
+                <button onclick="resetZoom()" class="px-3.5 py-1.5 bg-red-700 hover:bg-red-600 text-white text-xs font-semibold rounded-lg cursor-pointer transition">Reset</button>
+            </div>
+            <p id="modalCaption" class="text-center text-xs sm:text-sm font-semibold text-slate-300 py-1.5 px-4 bg-slate-950/80 rounded-md border border-slate-800 max-w-full leading-relaxed">-</p>
+        </div>
+    </div>
+
+    <!-- POPUP 2: PDF INLINE VIEWER MODAL -->
+    <div id="pdfModal" class="hidden fixed inset-0 bg-black/80 z-[10000] flex flex-col items-center justify-center p-3 md:p-6 animate-fade-in">
+        <div class="bg-white w-full h-full max-w-6xl rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2 overflow-hidden">
+                    <span class="text-lg">📄</span>
+                    <span id="pdfModalTitle" class="font-bold text-sm md:text-base truncate">法規文件預覽</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <a id="pdfDownloadBtn" href="#" download="" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded font-bold transition">
+                        ⬇️ 下載檔案
+                    </a>
+                    <button onclick="closePdfModal()" class="text-white hover:text-red-400 text-3xl font-light leading-none cursor-pointer">&times;</button>
+                </div>
+            </div>
+            <div class="flex-1 w-full bg-slate-200">
+                <iframe id="pdfIframe" src="" class="w-full h-full border-none"></iframe>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Address selection: only shown when a complete exact match is unavailable. -->
+    <dialog id="addressCandidateDialog" aria-labelledby="addressCandidateTitle">
+        <form method="dialog" class="flex flex-col gap-3 p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="addressCandidateTitle" class="text-lg font-bold text-slate-900">選擇完整門牌 / Select Property Address</h2>
+                <button type="submit" value="cancel" aria-label="取消" class="text-2xl leading-none text-slate-500 hover:text-slate-900 cursor-pointer">×</button>
+            </div>
+            <p id="addressCandidateMessage" class="text-sm text-slate-600">請選擇正確的樓層及門牌，再繼續查詢。</p>
+            <p id="addressCandidateQuery" class="text-sm font-semibold bg-slate-100 rounded-lg p-2.5 break-all"></p>
+            <label for="addressCandidateFilter" class="text-sm font-medium">篩選樓層或門牌 / Filter</label>
+            <input id="addressCandidateFilter" type="search" autocomplete="off" placeholder="例如：九樓、9樓、樓之1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p id="addressCandidateCount" aria-live="polite" class="text-sm text-slate-600"></p>
+            <div id="addressCandidateList" class="border border-slate-200 rounded-lg divide-y divide-slate-100" role="group" aria-label="候選門牌地址"></div>
+            <div class="flex justify-end gap-2">
+                <button type="submit" value="cancel" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold cursor-pointer">取消 / Cancel</button>
+                <button id="addressCandidateConfirm" type="submit" value="confirm" disabled class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold cursor-pointer">確認地址 / Confirm</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="auth.js?v=24.1.0"></script>
+    <script>
+        const API_BASE_URL = AppAuth.apiBaseUrl;
+        const map = L.map('map', { tap: !L.Browser.mobile, dragging: !L.Browser.mobile || L.Browser.retina }).setView([24.1793, 120.6499], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+        let currentMarker = null;
+
+        let currentScale = 1.0;
+        let baseWidth = 0; 
+        let activePdfBlobUrl = null;
+
+        // Variabel penampung posisi koordinat & alamat aktif
+        let currentActiveAddress = "";
+        let currentDssAddress = "";
+        let currentAddressMatchLevel = "exact";
+        let currentActiveDistrict = "西屯區";
+        let currentActiveLat = 24.1793;
+        let currentActiveLng = 120.6499;
+
+        let currentResolvedInput = null;
+        let addressLookupBusy = false;
+        let locationRequestId = 0;
+
+        function setAddressLookupBusy(busy) {
+            addressLookupBusy = busy;
+            document.getElementById('addressInput').disabled = busy;
+            const searchBtn = document.getElementById('addressSearchBtn');
+            searchBtn.disabled = busy;
+            searchBtn.textContent = busy ? 'Searching…' : 'Search';
+            document.getElementById('addressDssBtn').disabled = busy;
+        }
+
+        async function fetchAddressData(path, params) {
+            let response;
+            try {
+                response = await AppAuth.request(`${API_BASE_URL}/api/v1/${path}?${new URLSearchParams(params)}`, {
+                    headers: { 'ngrok-skip-browser-warning': 'true' }
+                });
+            } catch (error) {
+                console.error(error);
+                throw new Error('Unable to connect to the address API (無法連線至地址查詢服務).');
+            }
+            let data = null;
+            try { data = await response.json(); } catch (_) {}
+            if (!response.ok) {
+                const detail = data && data.detail;
+                const legacyMessages = {
+                    'Alamat tidak ditemukan.': 'Address not found (查無此門牌地址).',
+                    'Alamat tidak valid.': 'Invalid address (門牌地址無效).',
+                    'Alamat ambigu; masukkan alamat lengkap.': 'Ambiguous address; please enter the complete address (門牌地址不明確，請輸入完整地址).',
+                    'Koordinat alamat tidak tersedia.': 'Address coordinates are unavailable (此門牌地址無可用座標).',
+                    'Multiple addresses have different locations.': 'Multiple addresses have different locations (多筆門牌地址位於不同位置).',
+                    'Ambiguous spatial zoning polygons.': 'Ambiguous spatial zoning polygons (土地使用分區圖資有重疊或歧義).',
+                    'Invalid address matching mode.': 'Invalid address matching mode (地址比對模式無效).'
+                };
+                const fallback = {
+                    404: 'Address not found (查無此門牌地址).',
+                    409: 'Ambiguous address or spatial data (門牌地址或空間圖資有歧義).',
+                    422: 'Invalid request (查詢參數無效).',
+                    500: 'Internal server error (伺服器內部錯誤).'
+                };
+                const message = typeof detail === 'string' && detail ?
+                    (legacyMessages[detail] || detail) :
+                    (fallback[response.status] || 'Request failed (查詢失敗).') +
+                    (detail ? ' ' + JSON.stringify(detail) : '');
+                const error = new Error(`HTTP ${response.status}: ${message}`);
+                error.status = response.status;
+                throw error;
+            }
+            if (!data || typeof data !== 'object') {
+                throw new Error('Invalid response from address API (地址查詢服務回應無效).');
+            }
+            return data;
+        }
+
+        function normalizeCandidateFilter(value) {
+            const digits = '零一二三四五六七八九';
+            return value.normalize('NFKC').replace(/\s+/g, '').replace(/台/g, '臺')
+                .replace(/([0-9]{1,2})(?:[Ff]|樓)/g, (match, raw) => {
+                    const n = Number(raw);
+                    const floor = n < 10 ? digits[n] :
+                        (n < 20 ? '十' : digits[Math.floor(n / 10)] + '十') +
+                        (n % 10 ? digits[n % 10] : '');
+                    return floor + '樓';
+                });
+        }
+
+        function chooseAddressCandidate(query, candidates, buildingOnly = false) {
+            const dialog = document.getElementById('addressCandidateDialog');
+            const filter = document.getElementById('addressCandidateFilter');
+            const list = document.getElementById('addressCandidateList');
+            const count = document.getElementById('addressCandidateCount');
+            const confirm = document.getElementById('addressCandidateConfirm');
+            // A sole building option may be preselected, but confirmation is mandatory.
+            let selected = buildingOnly && candidates.length === 1 ? candidates[0] : null;
+            dialog.returnValue = '';
+            document.getElementById('addressCandidateTitle').textContent = buildingOnly
+                ? 'Exact address not found (查無完整門牌地址)'
+                : '選擇完整門牌 / Select Property Address';
+            document.getElementById('addressCandidateMessage').textContent = buildingOnly
+                ? 'Registered building address available; the requested floor or unit is not verified. Use the building location for zoning and keep the original subject address in DSS. (已找到建物門牌地址，但無法確認指定樓層或戶別。使用建物位置查詢分區，並在 DSS 保留原勘估標的地址。)'
+                : '請選擇正確的樓層及門牌，再繼續查詢。';
+            confirm.textContent = buildingOnly ? 'Use building address (使用建物地址)' : '確認地址 / Confirm';
+            filter.placeholder = buildingOnly ? 'Filter building addresses (篩選建物門牌)' : '例如：九樓、9樓、樓之1';
+            document.getElementById('addressCandidateQuery').textContent = query;
+            filter.value = '';
+            const preventFilterSubmit = event => {
+                if (event.key === 'Enter') event.preventDefault();
+            };
+
+            function renderCandidates() {
+                const term = normalizeCandidateFilter(filter.value);
+                const filtered = candidates.filter(candidate => {
+                    const address = normalizeCandidateFilter(candidate.full_address);
+                    if (/^(?:地下|地上)?[零〇一二三四五六七八九十百兩0-9]+樓$/.test(term)) {
+                        return address.endsWith('號' + term) || address.includes('號' + term + '之');
+                    }
+                    if (/^(?:(?:地下|地上)?[零〇一二三四五六七八九十百兩0-9]+)?樓之[0-9]+$/.test(term)) {
+                        return term.startsWith('樓') ? address.endsWith(term) : address.endsWith('號' + term);
+                    }
+                    return address.includes(term);
+                });
+                if (selected && !filtered.includes(selected)) selected = null;
+                list.replaceChildren();
+                count.textContent = `${filtered.length} / ${candidates.length} 筆候選門牌`;
+                if (!filtered.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'p-3 text-sm text-slate-500';
+                    empty.textContent = 'No addresses match the filter (沒有符合篩選條件的門牌).';
+                    list.append(empty);
+                }
+                const fragment = document.createDocumentFragment();
+                for (const candidate of filtered) {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-start gap-2.5 p-3 text-sm hover:bg-slate-50';
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'addressCandidate';
+                    radio.className = 'mt-0.5 shrink-0 accent-blue-600';
+                    radio.checked = candidate === selected;
+                    radio.addEventListener('change', () => {
+                        selected = candidate;
+                        confirm.disabled = false;
+                    });
+                    const address = document.createElement('span');
+                    address.textContent = candidate.full_address;
+                    label.append(radio, address);
+                    fragment.append(label);
+                }
+                list.append(fragment);
+                list.scrollTop = 0;
+                confirm.disabled = !selected;
+            }
+
+            return new Promise(resolve => {
+                filter.addEventListener('input', renderCandidates);
+                filter.addEventListener('keydown', preventFilterSubmit);
+                dialog.addEventListener('close', () => {
+                    filter.removeEventListener('input', renderCandidates);
+                    filter.removeEventListener('keydown', preventFilterSubmit);
+                    const result = dialog.returnValue === 'confirm' ? selected : null;
+                    list.replaceChildren();
+                    resolve(result);
+                }, { once: true });
+                renderCandidates();
+                dialog.showModal();
+                filter.focus();
+            });
+        }
+
+        // Both Search and direct DSS navigation use the same exact-first flow.
+        async function resolveAddress(query) {
+            try {
+                const data = await fetchAddressData('geocode', { query_address: query });
+                return { data, input: query };
+            } catch (error) {
+                // Do not mask coordinate, server or zoning-processing failures.
+                if (error.status !== 404 && error.status !== 409) throw error;
+                const matchMode = error.status === 409 ? 'exact' : 'partial';
+                const result = await fetchAddressData('address-candidates', {
+                    query_address: query, match_mode: matchMode
+                });
+                let candidates = Array.isArray(result.candidates) ? result.candidates : [];
+                // Only a failed exact lookup (404) with no eligible unit candidates
+                // may offer a standalone, registered building address.
+                let buildingOnly = false;
+                if (error.status === 404 && !candidates.length) {
+                    const buildingResult = await fetchAddressData('address-candidates', {
+                        query_address: query, match_mode: 'building'
+                    });
+                    candidates = Array.isArray(buildingResult.candidates) ? buildingResult.candidates : [];
+                    buildingOnly = candidates.length > 0;
+                }
+                // One ambiguous exact address may indicate conflicting GIS records,
+                // not different selectable addresses. Preserve the original error.
+                if (!candidates.length || (matchMode === 'exact' && candidates.length === 1)) {
+                    throw error;
+                }
+                const selected = await chooseAddressCandidate(query, candidates, buildingOnly);
+                if (!selected) return null;
+                // Always revalidate the selected registered address through geocode.
+                // No candidate coordinates or property data are accepted directly.
+                const data = await fetchAddressData('geocode', {
+                    query_address: selected.query_address
+                });
+                return {
+                    data,
+                    input: selected.query_address,
+                    matchLevel: buildingOnly ? 'building' : 'exact',
+                    requestedAddress: buildingOnly ? query : null
+                };
+            }
+        }
+
+        function applyResolvedAddress(result) {
+            const data = result.data;
+            const lat = Number(data.wgs84_latitude);
+            const lng = Number(data.wgs84_longitude);
+            if (data.wgs84_latitude == null || data.wgs84_longitude == null ||
+                !Number.isFinite(lat) || !Number.isFinite(lng)) {
+                throw new Error('Missing valid coordinates (缺少有效座標).');
+            }
+            if (!data.full_address) throw new Error('Missing resolved address (缺少已確認的門牌地址).');
+            currentActiveAddress = data.full_address;
+            currentAddressMatchLevel = result.matchLevel === 'building' ? 'building' : 'exact';
+            // Building coordinates do not identify a particular floor or unit.
+            // The original request remains the subject identity in the DSS.
+            currentDssAddress = currentAddressMatchLevel === 'building'
+                ? result.requestedAddress : data.full_address;
+            currentActiveDistrict = data.district || '';
+            currentActiveLat = lat;
+            currentActiveLng = lng;
+            currentResolvedInput = result.input;
+            document.getElementById('addressInput').value = result.input;
+            updateDashboardUI(data);
+            if (currentAddressMatchLevel === 'building') {
+                const note = document.getElementById('resAddressMatchNote');
+                note.textContent = 'Building-level location only (僅確認建物位置).\nRequested subject address (原勘估標的地址): ' +
+                    currentDssAddress + '\nFloor or unit not verified (樓層或戶別尚未確認).';
+                note.hidden = false;
+            }
+            updateMapMarker(lat, lng, data.full_address);
+            if (currentAddressMatchLevel === 'building') AppAuth.logEvent({action:'building_address_selected',address:currentDssAddress,building_address:currentActiveAddress});
+        }
+
+        function openResolvedDss() {
+            const params = new URLSearchParams({
+                address: currentDssAddress || currentActiveAddress,
+                district: currentActiveDistrict,
+                lat: String(currentActiveLat),
+                lng: String(currentActiveLng)
+            });
+            if (currentAddressMatchLevel === 'building') {
+                params.set('address_match_level', 'building');
+                params.set('geocode_address', currentActiveAddress);
+            }
+            const targetUrl = `appraisal_dss.html#${params}`;
+            if (!window.open(targetUrl, '_blank')) {
+                alert('Unable to open DSS; allow pop-up windows and try again (無法開啟 DSS 視窗，請允許彈出視窗後再試).');
+            }
+        }
+
+        async function searchAddress(openDss = false) {
+            if (addressLookupBusy) return;
+            const input = document.getElementById('addressInput');
+            const query = input.value.trim();
+            if (!query || query.startsWith('座標查詢點')) {
+                alert(openDss ? 'Search for a valid address before opening DSS (請先搜尋有效門牌地址，再開啟 DSS).' : 'Please enter an address (請輸入門牌地址).');
+                return;
+            }
+            // Invalidate previous map responses and cached address verification.
+            ++locationRequestId;
+            currentResolvedInput = null;
+            setAddressLookupBusy(true);
+            try {
+                const result = await resolveAddress(query);
+                if (!result) return;
+                applyResolvedAddress(result);
+                if (openDss) openResolvedDss();
+            } catch (error) {
+                alert((openDss ? 'Cannot open DSS (無法開啟 DSS): ' : '') + error.message);
+            } finally {
+                setAddressLookupBusy(false);
+            }
+        }
+
+        // Never forward stale coordinates or an unconfirmed partial address.
+        async function goToDssPage() {
+            if (addressLookupBusy) return;
+            const typed = document.getElementById('addressInput').value.trim();
+            if (currentResolvedInput && currentActiveAddress &&
+                (!typed || typed === currentResolvedInput)) {
+                openResolvedDss();
+                return;
+            }
+            await searchAddress(true);
+        }
+
+        // Compatibility alias used by existing callers.
+        function goToAvmPage() {
+            goToDssPage();
+        }
+
+        map.on('click', async function(e) {
+            if (addressLookupBusy) return;
+            const requestId = ++locationRequestId;
+            currentResolvedInput = null;
+            currentActiveAddress = '';
+            currentDssAddress = '';
+            currentAddressMatchLevel = 'exact';
+            const lat = e.latlng.lat; const lng = e.latlng.lng;
+            updateMapMarker(lat, lng, `Query Point`);
+            try {
+                const data = await fetchAddressData('spatial-query', { lat, lng });
+                if (requestId !== locationRequestId) return;
+                data.full_address = `座標查詢點 (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+                data.wgs84_latitude = lat; data.wgs84_longitude = lng;
+
+                currentActiveAddress = data.full_address;
+                currentActiveDistrict = data.district || "西屯區";
+                currentActiveLat = lat;
+                currentActiveLng = lng;
+
+                updateDashboardUI(data);
+            } catch (error) { console.error(error); }
+        });
+
+        const def_clean = (val) => (val === "nan" || val === "None" || val === "Data Not Available" || !val) ? "" : String(val).trim();
+
+        function safeSetText(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.innerText = value || "-";
+        }
+
+        function renderRegulationCard(containerId, label, statusVal, sourceVal, noteVal, isHighlight = false) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const s = AppAuth.escapeHtml(def_clean(statusVal));
+            const src = AppAuth.escapeHtml(def_clean(sourceVal));
+            const n = AppAuth.escapeHtml(def_clean(noteVal));
+
+            let html = `
+                <div class="flex items-center justify-between gap-2">
+                    <span class="${isHighlight ? 'text-indigo-900 font-bold' : 'text-slate-600 font-medium'} text-[14px]">${label}</span>
+                    ${src ? `<span class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded text-[11px] font-mono shrink-0 font-bold">${src}</span>` : ''}
+                </div>
+                <div class="mt-1 font-bold ${isHighlight ? 'text-black text-lg md:text-xl' : 'text-slate-900 text-sm md:text-base'} leading-relaxed">
+                    ${s || '-'}
+                </div>
+            `;
+
+            if (n) {
+                html += `
+                    <div class="mt-1 pt-1 border-t border-slate-100 text-xs text-slate-500 flex items-start gap-1">
+                        <span class="text-amber-600 font-bold shrink-0">註:</span>
+                        <span class="leading-normal">${n}</span>
+                    </div>
+                `;
+            }
+
+            if (html.includes("圖七")) {
+                html = html.replaceAll("圖七", `<span onclick="openModal('figure7.jpg', '圖七 指定留設公共開放空間示意圖')" class="text-purple-700 font-bold underline cursor-pointer hover:text-purple-900 inline-flex items-center gap-0.5">🖼️ 圖七</span>`);
+            }
+            if (html.includes("圖八")) {
+                html = html.replaceAll("圖八", `<span onclick="openModal('figure8.jpg', '圖八 指定留設架空（地下）走廊區位示意圖')" class="text-blue-700 font-bold underline cursor-pointer hover:text-blue-900 inline-flex items-center gap-0.5">🖼️ 圖八</span>`);
+            }
+
+            container.innerHTML = html;
+        }
+
+        function openModal(imgFileName, captionText) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImg');
+            const modalCaption = document.getElementById('modalCaption');
+            
+            if (modal && modalImg && modalCaption) {
+                modalImg.style.width = 'auto'; 
+                modalImg.src = `images/${imgFileName}`;
+                modalCaption.innerText = captionText;
+                modal.classList.remove('hidden');
+                
+                modalImg.onload = function() {
+                    const container = document.getElementById('imgContainer');
+                    baseWidth = Math.min(modalImg.naturalWidth, container.clientWidth - 40);
+                    currentScale = 1.0;
+                    applyZoom();
+                };
+            }
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('imageModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function applyZoom() {
+            const modalImg = document.getElementById('modalImg');
+            const indicator = document.getElementById('zoomIndicator');
+            if (modalImg && indicator && baseWidth > 0) {
+                const targetWidth = baseWidth * currentScale;
+                modalImg.style.width = `${targetWidth}px`;
+                indicator.innerText = `${Math.round(currentScale * 100)}%`;
+            }
+        }
+
+        function zoomManual(amount) {
+            currentScale += amount;
+            if (currentScale < 0.4) currentScale = 0.4;
+            if (currentScale > 4.0) currentScale = 4.0;
+            applyZoom();
+        }
+
+        function resetZoom() {
+            currentScale = 1.0;
+            applyZoom();
+            const container = document.getElementById('imgContainer');
+            if (container) { container.scrollTop = 0; container.scrollLeft = 0; }
+        }
+
+        document.getElementById('imgContainer')?.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            const direction = e.deltaY < 0 ? 1 : -1;
+            zoomManual(direction * 0.15);
+        }, { passive: false });
+
+        async function openPdfInModal(recordId, filename) {
+            const btn = document.getElementById(`pdfBtn_${recordId}`);
+            if (btn) {
+                btn.innerText = "⏳ 載入中...";
+                btn.disabled = true;
+            }
+
+            try {
+                const response = await AppAuth.request(`${API_BASE_URL}/api/v1/zoning-records/${recordId}/pdf`, {
+                    headers: { "ngrok-skip-browser-warning": "true" }
+                });
+                
+                if (!response.ok) throw new Error("Unable to retrieve PDF from the database (無法從資料庫讀取 PDF).");
+                
+                const blob = await response.blob();
+                if (activePdfBlobUrl) {
+                    URL.revokeObjectURL(activePdfBlobUrl);
+                }
+                activePdfBlobUrl = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+
+                document.getElementById('pdfModalTitle').innerText = filename;
+                document.getElementById('pdfIframe').src = activePdfBlobUrl;
+                
+                const downloadBtn = document.getElementById('pdfDownloadBtn');
+                downloadBtn.href = activePdfBlobUrl;
+                downloadBtn.download = filename;
+
+                document.getElementById('pdfModal').classList.remove('hidden');
+
+            } catch (err) {
+                alert("Failed to open PDF (無法開啟 PDF): " + err.message);
+            } finally {
+                if (btn) {
+                    btn.innerText = "🔍 預覽開啟 PDF";
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        function closePdfModal() {
+            document.getElementById('pdfModal').classList.add('hidden');
+            document.getElementById('pdfIframe').src = "";
+        }
+
+        function updateDashboardUI(data) {
+            const matchNote = document.getElementById('resAddressMatchNote');
+            matchNote.hidden = true;
+            matchNote.textContent = '';
+            safeSetText('resAddress', def_clean(data.full_address));
+            safeSetText('resCoords', `Lat: ${data.wgs84_latitude}, Lng: ${data.wgs84_longitude}`);
+            safeSetText('resDistrict', def_clean(data.district));
+            safeSetText('resZoningType', def_clean(data.zoning_type));
+
+            safeSetText('f_plan_district', def_clean(data['計畫區名稱']));
+            safeSetText('f_plan_case', def_clean(data['計畫案名稱']));
+            const resolvedZoningDoc = data['使用分區／用地名稱'] || data.zoning_type || '-';
+            safeSetText('f_zoning_doc', def_clean(resolvedZoningDoc));
+            safeSetText('f_zoning_cat', def_clean(data['分區類別']));
+
+            safeSetText('f_version_date', def_clean(data['版本文號／日期']));
+            safeSetText('f_pdf_snapshot', def_clean(data['來源PDF檔名（快照）']));
+
+            renderRegulationCard('box_bcr', '建蔽率', data['建蔽率_狀態'], data['建蔽率_出處'], data['建蔽率_備註'], true);
+            renderRegulationCard('box_far_base', '容積率（基準）', data['容積率（基準）_狀態'], data['容積率（基準）_出處'], data['容積率（基準）_備註'], true);
+            renderRegulationCard('box_far_max', '容積率（上限）', data['容積率（上限）_狀態'], data['容積率（上限）_出處'], data['容積率（上限）_備註']);
+            renderRegulationCard('box_height', '建築物高度比／最高高度', data['建築物高度比／最高高度_狀態'], data['建築物高度比／最高高度_出處'], data['建築物高度比／最高高度_備註']);
+            renderRegulationCard('box_excavation', '開挖率', data['開挖率_狀態'], data['開挖率_出處'], data['開挖率_備註']);
+            renderRegulationCard('box_min_site', '最小基地面積', data['最小基地面積_狀態'], data['最小基地面積_出處'], data['最小基地面積_備註']);
+
+            renderRegulationCard('box_permitted', '容許使用規定', data['容許使用規定_狀態'], data['容許使用規定_出處'], data['容許使用規定_備註']);
+            renderRegulationCard('box_enumeration', '使用項目列舉方式', data['使用項目列舉方式_狀態'], data['使用項目列舉方式_出處'], data['使用項目列舉方式_備註']);
+
+            renderRegulationCard('box_setback', '建築退縮規定', data['建築退縮規定_狀態'], data['建築退縮規定_出處'], data['建築退縮規定_備註']);
+            renderRegulationCard('box_open_space', '開放空間規定', data['開放空間規定_狀態'], data['開放空間規定_出處'], data['開放空間規定_備註']);
+
+            renderRegulationCard('box_parking', '停車設置基準', data['停車設置基準_狀態'], data['停車設置基準_出處'], data['停車設置基準_備註']);
+            renderRegulationCard('box_loading', '離街裝卸場規定', data['離街裝卸場規定_狀態'], data['離街裝卸場規定_出處'], data['離街裝卸場規定_備註']);
+
+            renderRegulationCard('box_bonus', '容積獎勵規定', data['容積獎勵規定_狀態'], data['容積獎勵規定_出處'], data['容積獎勵規定_備註']);
+            renderRegulationCard('box_transfer', '容積移轉規定', data['容積移轉規定_狀態'], data['容積移轉規定_出處'], data['容積移轉規定_備註']);
+
+            renderRegulationCard('box_design_review', '都市設計審議規定', data['都市設計審議規定_狀態'], data['都市設計審議規定_出處'], data['都市設計審議規定_備註']);
+            renderRegulationCard('box_special_clauses', '特殊條款／個案規定', data['特殊條款／個案規定_狀態'], data['特殊條款／個案規定_出處'], data['特殊條款／個案規定_備註']);
+            renderRegulationCard('box_heritage', '文化資產範圍', data['文化資產範圍_狀態'], data['文化資產範圍_出處'], data['文化資產範圍_備註']);
+            renderRegulationCard('box_urban_renewal', '都市更新地區', data['都市更新地區_狀態'], data['都市更新地區_出處'], data['都市更新地區_備註']);
+            renderRegulationCard('box_hillside', '山坡地範圍', data['山坡地範圍_狀態'], data['山坡地範圍_出處'], data['山坡地範圍_備註']);
+            renderRegulationCard('box_geological', '地質敏感區', data['地質敏感區_狀態'], data['地質敏感區_出處'], data['地質敏感區_備註']);
+            renderRegulationCard('box_conditions', '附帶條件', data['附帶條件_狀態'], data['附帶條件_出處'], data['附帶條件_備註']);
+
+            safeSetText('f_data_date', def_clean(data['資料建立日期']));
+
+            const recordId = Number(data.id);
+            const pdfFilename = data.pdf_filename;
+            const pdfActionBox = document.getElementById('pdfActionArea');
+
+            if (pdfActionBox) {
+                if (pdfFilename && pdfFilename.trim() !== "" && pdfFilename !== "None" && recordId) {
+                    pdfActionBox.innerHTML = `
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 w-full py-1">
+                            <div class="flex items-center gap-2 overflow-hidden">
+                                <span class="text-xl shrink-0">📄</span>
+                                <span class="font-bold text-slate-900 text-sm md:text-base break-all" title="${AppAuth.escapeHtml(pdfFilename)}">
+                                    ${AppAuth.escapeHtml(pdfFilename)}
+                                </span>
+                            </div>
+                            <button id="pdfBtn_${recordId}"
+                                    class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition shadow-sm shrink-0 cursor-pointer">
+                                🔍 預覽開啟 PDF
+                            </button>
+                        </div>
+                    `;
+                    document.getElementById('pdfBtn_'+recordId).addEventListener('click', () => openPdfInModal(recordId, pdfFilename));
+                } else {
+                    pdfActionBox.innerHTML = `<span class="text-slate-400 italic text-sm">尚未關聯 PDF 檔案</span>`;
+                }
+            }
+        }
+
+        function updateMapMarker(lat, lng, popupText) {
+            if (currentMarker) { map.removeLayer(currentMarker); }
+            currentMarker = L.marker([lat, lng]).addTo(map).bindPopup(AppAuth.escapeHtml(popupText)).openPopup();
+            map.flyTo([lat, lng], 16);
+        }
+    </script>
+</body>
+</html>

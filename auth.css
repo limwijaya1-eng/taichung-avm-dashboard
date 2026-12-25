@@ -1,0 +1,59 @@
+[hidden]{display:none!important}
+.avm-account-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
+.avm-account-bar a,.avm-account-bar button{background:#334155;color:#fff;border:1px solid #475569;padding:7px 10px;border-radius:7px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.avm-account-bar a:hover,.avm-account-bar button:hover{background:#475569}
+.avm-auth-page{margin:0;font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#1e293b;background:#f1f5f9;min-height:100vh;font-size:14px}
+.avm-auth-page *{box-sizing:border-box}
+.avm-auth-page header{background:#0f172a;color:white;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.avm-auth-page header strong{font-size:17px}
+.avm-auth-page header nav{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.avm-auth-page header a{color:#e2e8f0;text-decoration:none;padding:7px 9px;border-radius:6px}
+.avm-auth-page header a:hover,.avm-auth-page header a[aria-current=page]{background:#334155}
+.avm-auth-page main{max-width:1300px;margin:30px auto;padding:0 24px}
+.avm-auth-page h1{font-size:26px;margin:0 0 10px}
+.avm-auth-page h2{font-size:18px;margin:0 0 18px}
+.avm-auth-page p{line-height:1.5}
+.avm-auth-page .muted{color:#64748b}
+.avm-auth-page .panel{background:white;border:1px solid #dbe3ee;border-radius:12px;padding:22px;box-shadow:0 2px 4px #0f172a08}
+.avm-auth-page .toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:20px}
+.avm-auth-page .toolbar h1{margin-right:auto}
+.avm-auth-page label{font-weight:600;display:grid;gap:6px}
+.avm-auth-page input,.avm-auth-page select{font:inherit;border:1px solid #cbd5e1;border-radius:7px;padding:10px 12px;background:white;color:#0f172a;width:100%;min-width:0}
+.avm-auth-page button{font:inherit;border:1px solid #cbd5e1;color:#1e293b;background:white;border-radius:7px;padding:9px 13px;font-weight:600;cursor:pointer}
+.avm-auth-page button:hover{background:#e2e8f0}
+.avm-auth-page .primary{background:#1d4ed8;border-color:#1d4ed8;color:white}
+.avm-auth-page .primary:hover{background:#1e40af}
+.avm-auth-page button:disabled{opacity:.5;cursor:not-allowed}
+.avm-auth-page .table-scroll{overflow:auto}
+.avm-auth-page table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.avm-auth-page th{color:#475569;background:#f1f5f9;padding:13px 10px;white-space:nowrap}
+.avm-auth-page td{padding:12px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top;overflow-wrap:anywhere}
+.avm-auth-page td:last-child{min-width:130px}
+.avm-auth-page td button{margin:0 5px 5px 0;padding:5px 8px;font-size:12px}
+.avm-auth-page .status{display:inline-block;border-radius:20px;padding:4px 8px;background:#e2e8f0;color:#334155;white-space:nowrap;font-size:12px;font-weight:600}
+.avm-auth-page .status.active,.avm-auth-page .status.success{background:#dcfce7;color:#166534}
+.avm-auth-page .status.failed,.avm-auth-page .status.denied,.avm-auth-page .status.inactive{background:#fee2e2;color:#991b1b}
+.avm-auth-page .status.reported{background:#dbeafe;color:#1e40af}
+.avm-auth-page .message{min-height:20px;margin:10px 0;color:#166534;font-weight:600;overflow-wrap:anywhere}
+.avm-auth-page .message.error{color:#b91c1c}
+.avm-auth-page dialog{border:1px solid #cbd5e1;border-radius:14px;max-width:480px;width:calc(100% - 32px);padding:25px;box-shadow:0 15px 80px #0f172a44}
+.avm-auth-page dialog::backdrop{background:#0f172a88}
+.avm-auth-page .form-stack{display:grid;gap:16px}
+.avm-auth-page .form-actions{display:flex;justify-content:flex-end;gap:10px}
+.avm-auth-page .pager{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:18px}
+.avm-auth-page .details{max-width:400px;white-space:pre-wrap}
+.avm-auth-page .login-wrap{min-height:calc(100vh - 74px);display:grid;place-items:center;padding:24px}
+.avm-auth-page .login-card{width:100%;max-width:420px;padding:32px}
+.avm-auth-page .login-card h1{font-size:24px;margin-bottom:6px}
+.avm-auth-page .login-card form{margin-top:24px}
+@media(max-width:650px){.avm-auth-page main{padding:0 12px;margin:16px auto}.avm-auth-page header{padding:14px}.avm-auth-page .panel{padding:14px}.avm-auth-page .toolbar label{flex:1 1 140px}}
+
+/* Prevent a protected static page from flashing before the server verifies the session. */
+.avm-auth-pending body {visibility:hidden}
+#avm-auth-gate {display:none}
+.avm-auth-pending #avm-auth-gate {visibility:visible;display:grid;place-items:center;position:fixed;inset:0;z-index:2147483647;background:#f1f5f9;color:#1e293b;font:15px system-ui,"Microsoft JhengHei",sans-serif;padding:24px}
+.avm-gate-panel {width:min(100%,440px);background:#fff;padding:28px;border:1px solid #cbd5e1;border-radius:12px;text-align:center;box-shadow:0 6px 24px #0f172a12}
+.avm-gate-title {font-weight:700;font-size:20px;margin-bottom:12px}
+#avm-gate-message {line-height:1.5;overflow-wrap:anywhere}
+#avm-gate-links:not([hidden]) {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:20px}
+#avm-gate-links a,#avm-gate-links button {background:#1e40af;color:white;padding:9px 13px;border-radius:7px;text-decoration:none;border:0;cursor:pointer;font:inherit}
