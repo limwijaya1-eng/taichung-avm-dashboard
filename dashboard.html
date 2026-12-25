@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant" class="avm-auth-pending">
 <head>
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'self' https://evacuee-subzero-annuity.ngrok-free.dev https://cdn.jsdelivr.net https://unpkg.com https://*.tile.openstreetmap.org">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'self' https://evacuee-subzero-annuity.ngrok-free.dev https://cdn.jsdelivr.net https://unpkg.com https://tile.openstreetmap.org">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Taichung City Land & Property Appraisal System</title>
@@ -305,7 +305,7 @@
     <script>
         const API_BASE_URL = AppAuth.apiBaseUrl;
         const map = L.map('map', { tap: !L.Browser.mobile, dragging: !L.Browser.mobile || L.Browser.retina }).setView([24.1793, 120.6499], 14);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
         let currentMarker = null;
 
         let currentScale = 1.0;

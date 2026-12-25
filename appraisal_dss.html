@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant" class="avm-auth-pending">
 <head>
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'self' https://evacuee-subzero-annuity.ngrok-free.dev https://cdn.jsdelivr.net https://unpkg.com https://*.tile.openstreetmap.org">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'self' https://evacuee-subzero-annuity.ngrok-free.dev https://cdn.jsdelivr.net https://unpkg.com https://tile.openstreetmap.org">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>不動產估價比準決策支援系統 - Real Estate Appraisal Decision Support System</title>
@@ -505,7 +505,7 @@
             document.getElementById('targetLng').value = lng;
 
             dssMap = L.map('dssMap').setView([lat, lng], 14);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(dssMap);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(dssMap);
             compMarkersGroup = L.layerGroup().addTo(dssMap);
 
             targetMarker = L.marker([lat, lng]).addTo(dssMap).bindPopup(`<b>${I18N[currentLang].legend_target}</b><br>${AppAuth.escapeHtml(address)}`).openPopup();
